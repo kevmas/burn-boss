@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Burn Boss: art for review</title>
+<style>
+  :root { --bg: #20231f; --panel: #2b2f29; --ink: #ece9df; --dim: #a9a597; --accent: #e6c23a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: #181a17ee; border-bottom: 1px solid #3a3f37; padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+  header h1 { font-size: 17px; margin: 0 12px 0 0; color: var(--accent); }
+  header label { display: flex; gap: 6px; align-items: center; color: var(--dim); font-size: 13px; }
+  header output { color: var(--ink); min-width: 3.2em; }
+  header button { background: #3a3f37; color: var(--ink); border: 1px solid #555b51; border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+  nav { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+  nav a { color: var(--dim); }
+  main { max-width: 1240px; margin: 0 auto; padding: 8px 16px 60px; }
+  section { margin: 26px 0 8px; }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  h3 { font-size: 15px; margin: 14px 0 6px; color: var(--dim); font-weight: 600; }
+  p.note { color: var(--dim); margin: 0 0 10px; max-width: 900px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 10px; }
+  figure { margin: 0; background: var(--panel); border-radius: 8px; padding: 6px; }
+  figcaption { font-size: 12px; color: var(--dim); text-align: center; padding-top: 3px; }
+  canvas { display: block; }
+  .crew-table { display: grid; grid-template-columns: 150px repeat(5, 202px); gap: 8px; align-items: center; overflow-x: auto; padding-bottom: 6px; }
+  .crew-table .rowhead { font-size: 13px; color: var(--ink); }
+  .crew-table .rowhead small { display: block; color: var(--dim); }
+  .crew-table .colhead { text-align: center; font-size: 13px; color: var(--dim); }
+  ol.questions li { margin: 6px 0; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #46503e; color: #d9e6c8; margin-left: 6px; vertical-align: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Burn Boss · art for review</h1>
+  <label>Wind from <input id="windFrom" type="range" min="0" max="359" step="1" value="225"><output id="windFromOut"></output></label>
+  <label>Wind <input id="windMph" type="range" min="0" max="30" step="1" value="12"><output id="windMphOut"></output></label>
+  <label>Tall things <input id="tall" type="range" min="0.25" max="1" step="0.05" value="1"><output id="tallOut"></output></label>
+  <label>Vehicle size <input id="vsize" type="range" min="1" max="2.4" step="0.1" value="1.6"><output id="vsizeOut"></output></label>
+  <button id="pause">Pause</button>
+  <button id="reroll" title="Each burn the crew's machines and the cars on the road get new colours">New colours</button>
+  <nav><a href="#turbines">Turbines</a><a href="#power">Power lines</a><a href="#crew">Crew</a><a href="#vehicles">Line vehicles</a><a href="#traffic">Road traffic</a><a href="#animals">Animals</a><a href="#suburban">Suburban</a><a href="#questions">Questions</a></nav>
+</header>
+<main>
+  <p class="note" style="margin-top:14px"><b>Update, Dec 8:</b> road traffic (cars, trucks, cyclists, walkers) is now in the game, drawn from the same models shown under Road traffic below, and the game has a <b>Bold crew</b> checkbox (terrain panel) to try that look in play. The rest is still for review.</p>
+  <p class="note"> Everything here is drawn in code from simple 3D shapes, the same way the game's houses are, so any colour, size or angle can change easily. The ground squares are the game's 15 ft cells. Tell me what to keep, change or drop.</p>
+
+  <section id="turbines">
+    <h2>Wind turbines</h2>
+    <p class="note">The rotor always faces into the wind, so the whole windfarm swings together when the wind shifts, a handy wind sign on the map. Blades stop below about 7 mph. Real turbines are about 260 ft to the hub, which dwarfs a house at true scale; the <b>Tall things</b> slider shrinks them (full size, 1.0, now: you liked the sense of scale). A house and a two-person crew are beside the live one for scale.</p>
+    <div class="grid" id="turbineLive"></div>
+    <h3>Wind from each direction</h3>
+    <div class="grid" id="turbineDirs"></div>
+  </section>
+
+  <section id="power">
+    <h2>Power lines</h2>
+    <p class="note">Two kinds: steel lattice transmission towers (big cross-country lines: steel, so they don't burn) and the single wooden poles along country roads, some with a transformer can. The wooden poles are in the game now; the only risk is a pole catching fire (no penalty for burning under the wires). H-frames dropped, as you asked.</p>
+    <div class="grid" id="powerGrid"></div>
+  </section>
+
+  <section id="crew">
+    <h2>Crew members: three styles</h2>
+    <p class="note">Same skeleton and animations, three looks. Each box shows a holder (white hat, silver back can, hand tool) and an igniter (red hat, drip torch). Top rows are big for judging; the last row is each style at the size it would be in the game. People face right here; the game flips them to face left.</p>
+    <div class="crew-table" id="crewTable"></div>
+    <h3>Hand tools (holders)</h3>
+    <div class="grid" id="toolGrid"></div>
+  </section>
+
+  <section id="vehicles">
+    <h2>Line vehicles <span class="tag">updated</span></h2>
+    <p class="note">A UTV with a 50 gal skid unit (the riders now sit on the bench under the roof), an ATV with a 25 gal spot sprayer, and a pickup with a <b>250 gal skid unit</b> and an amber light bar. The big tender is out of the crew's fleet (it's under Road traffic, kept for later). Colours are picked at random each burn, like a real crew's mixed fleet: press <b>New colours</b> at the top to see another burn's set.</p>
+    <p class="note">A sizing problem to decide: the game draws people about twice life size so they're easy to see and click (a crew member stands as tall as a one-storey wall). At true size the vehicles look like toys beside them. The <b>Vehicle size</b> slider enlarges just the vehicles: 1.0× is true size, 1.6× (shown) is a middle ground, 2.3× matches the people.</p>
+    <div class="grid" id="vehicleScene"></div>
+    <div id="vehicleDirs"></div>
+  </section>
+
+  <section id="traffic">
+    <h2>Road traffic <span class="tag">in the game</span></h2>
+    <p class="note">What drives the roads around the unit: sedans, hatchbacks, SUVs, pickups, minivans, box trucks, semis, a farm tractor on the country roads and a school bus, and in town people walking (some with a dog) and cyclists. Cars get random everyday colours (<b>New colours</b> again). These are drawn at 1.25× life size in the game, a little bigger than the houses' true size. Traffic is busier as the map builds up, drives on the right, and slows to a crawl in thick smoke. Last row: the water tender, kept for later.</p>
+    <div id="trafficGrid"></div>
+  </section>
+
+  <section id="animals">
+    <h2>Animals <span class="tag">bold draft</span></h2>
+    <p class="note">Now and then on rural maps: a few cows behind a wire fence, or a horse or two in a board-fenced pasture. Holsteins, Angus and a Hereford; a bay, a chestnut and a gray. They graze (heads down, cropping, tails swishing) and wander. They're sized with the <b>Vehicle size</b> slider, for the same reason as the vehicles. Ideas for later: animals move away from smoke and fire (and a scared herd can go through a fence); fence posts are wooden like the poles, so they could be wetted down too.</p>
+    <p class="note"><b>Plain and bold side by side:</b> the bold draft uses the bold crew style's ink outline, stronger coat colours, bigger heads and an eye, so living things share one look.</p>
+    <div class="grid" id="animalGrid"></div>
+  </section>
+
+  <section id="suburban">
+    <h2>Suburban: businesses and roads</h2>
+    <p class="note">For suburban units: a gas station and a small strip of shops, and the idea of roads on all four sides of a unit (a block), with houses along them. Not in the map generator yet; this is the look.</p>
+    <div class="grid" id="suburbGrid"></div>
+  </section>
+
+  <section id="questions">
+    <h2>Questions for you</h2>
+    <ol class="questions">
+      <li><b>Turbine size:</b> what looks right on the slider? True size (1.0) is accurate but towers over everything and fills the screen.</li>
+      <li><b>Crew style:</b> try the game's <b>Bold crew</b> checkbox in play. Keep it, keep Current, or mix (Field's gear with Bold's outlines)?</li>
+      <li><b>Animals:</b> plain or bold? Should the bold look go to all living things (crew, animals, walkers) or just the crew?</li>
+      <li><b>Traffic size:</b> 1.25× life size in the game now. Bigger, to match the crews, or true size beside the houses?</li>
+      <li><b>Hand tools:</b> which do your crews carry most? Rake (council/McLeod), flapper, broom? Should the tool matter in the game?</li>
+      <li><b>Vehicles:</b> any missing from the crew's fleet (a Type 6 engine, a mower for mowing lines) or from the road (a sheriff's car, a mail carrier, a combine)?</li>
+      <li><b>Vehicle size:</b> true size, match the people, or in between? (Or shrink the people closer to life size instead, which would make them harder to click.)</li>
+      
+      <li><b>Suburban and urban maps:</b> now in the game (Development slider, Wild to Urban). Does the city block with the unit as a natural area in the middle look right? Gas station and strip-mall art still to bring in.</li>
+    </ol>
+  </section>
+</main>
+
+<script>/**
+ * A tiny 3D-to-isometric drawing kit for the art review sheet (plain JS, no build step).
+ *
+ * Models are built in feet: x and y along the game's grid axes, z up. They're drawn with the game's own
+ * projection (a 15 ft cell is a 64 × 32 px diamond; heights at 2.5 px per ft, as the buildings use), so
+ * what looks right here will sit right in the game. Faces are flat-shaded from one sun, sorted back to
+ * front, and cast a soft shadow on the ground.
+ */
+(function () {
+  const KX = 32 / 15, KY = 16 / 15, KZ = 2.5;
+  /** Toward the viewer (projects to a point): faces turned this way are seen. */
+  const VIEW = norm([1, 1, (2 * KY) / KZ]);
+  /** Toward the sun: high in the south-west, so shadows fall up-screen and to the right, like the game's. */
+  const SUN = norm([-0.35, 0.55, 0.9]);
+
+  function norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function mul(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+
+  /** Screen px (before zoom) of a point in feet. */
+  function proj(p) { return [(p[0] - p[1]) * KX, (p[0] + p[1]) * KY - p[2] * KZ]; }
+
+  /** Grid direction (unit, in feet axes) of a compass bearing: north is up the screen, east is right. */
+  function bearingVec(deg) {
+    const b = (deg * Math.PI) / 180, s = Math.SQRT1_2;
+    return [(Math.sin(b) - Math.cos(b)) * s, (-Math.cos(b) - Math.sin(b)) * s, 0];
+  }
+  /** Heading angle (radians, about z, from grid +x) of a compass bearing. */
+  function bearingAngle(deg) { const v = bearingVec(deg); return Math.atan2(v[1], v[0]); }
+
+  /**
+   * A local frame: a model's own x forward, y to its left, z up, placed at `at` and turned to `heading`
+   * (radians about z). Frames nest: frame.sub(...) places a part within its parent.
+   */
+  function frame(at = [0, 0, 0], heading = 0, parent = null) {
+    const c = Math.cos(heading), s = Math.sin(heading);
+    const f = p => { const q = [at[0] + p[0] * c - p[1] * s, at[1] + p[0] * s + p[1] * c, at[2] + p[2]]; return parent ? parent(q) : q; };
+    f.sub = (a, h = 0) => frame(a, h, f);
+    return f;
+  }
+
+  /** A scene: faces and lines collected, then drawn sorted. */
+  class Scene {
+    constructor() { this.items = []; }
+    /** A flat face (points in world feet). `center`: a point inside the solid, to turn the face outward. */
+    face(pts, color, opts = {}) {
+      let n = [0, 0, 0];
+      for (let k = 0; k < pts.length; k++) {
+        const a = pts[k], b = pts[(k + 1) % pts.length];
+        n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]);
+      }
+      n = norm(n);
+      const c = pts.reduce((s, p) => add(s, p), [0, 0, 0]).map(v => v / pts.length);
+      if (opts.center && dot(n, sub(c, opts.center)) < 0) n = mul(n, -1);
+      this.items.push({ kind: 'face', pts, color, n, c, two: !opts.center, glow: opts.glow, alpha: opts.alpha ?? 1, line: opts.line, shadow: opts.shadow !== false, bias: opts.bias || 0 });
+      return this;
+    }
+    line(a, b, color, width = 1, opts = {}) {
+      this.items.push({ kind: 'line', pts: [a, b], color, width, c: mul(add(a, b), 0.5), shadow: opts.shadow !== false, bias: opts.bias || 0, alpha: opts.alpha ?? 1 });
+      return this;
+    }
+    /** A box in a frame, from (x0, y0, z0) to (x1, y1, z1). `top`: a different colour for the lid. */
+    box(F, x0, x1, y0, y1, z0, z1, color, opts = {}) {
+      const P = (x, y, z) => F([x, y, z]);
+      const ctr = F([(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]);
+      const o = { ...opts, center: ctr };
+      this.face([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], opts.top || color, o);
+      if (!opts.noBottom) this.face([P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0)], color, o);
+      this.face([P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1)], opts.side || color, o);
+      this.face([P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], opts.side || color, o);
+      this.face([P(x0, y0, z0), P(x0, y1, z0), P(x0, y1, z1), P(x0, y0, z1)], opts.end || color, o);
+      this.face([P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1), P(x1, y0, z1)], opts.front || color, o);
+      return this;
+    }
+    /** A (possibly tapered) cylinder from a to b (frame coords), radius r0 at a and r1 at b. */
+    cyl(F, a, b, r0, r1, color, n = 12, opts = {}) {
+      const axis = norm(sub(b, a));
+      const helper = Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+      const u = norm(cross(axis, helper)), v = cross(axis, u);
+      const ring = (p, r) => Array.from({ length: n }, (_, k) => {
+        const t = (k / n) * Math.PI * 2;
+        return F(add(p, add(mul(u, Math.cos(t) * r), mul(v, Math.sin(t) * r))));
+      });
+      const A = ring(a, r0), B = ring(b, r1), ctr = F(mul(add(a, b), 0.5));
+      const o = { ...opts, center: ctr };
+      for (let k = 0; k < n; k++) {
+        const k2 = (k + 1) % n;
+        this.face(r1 > 0.001 ? [A[k], A[k2], B[k2], B[k]] : [A[k], A[k2], B[0]], opts.stripe && k % 2 ? opts.stripe : color, o);
+      }
+      if (opts.caps !== false) {
+        if (r0 > 0.001) this.face(A, opts.cap || color, o);
+        if (r1 > 0.001) this.face(B, opts.cap || color, o);
+      }
+      return this;
+    }
+    /** A low-poly ellipsoid (for tanks and heads). */
+    blob(F, c, rx, ry, rz, color, opts = {}) {
+      const nu = opts.nu || 10, nv = opts.nv || 6, ctr = F(c);
+      const P = (i, j) => {
+        const t = (i / nu) * Math.PI * 2, p = (j / nv) * Math.PI - Math.PI / 2;
+        return F([c[0] + Math.cos(p) * Math.cos(t) * rx, c[1] + Math.cos(p) * Math.sin(t) * ry, c[2] + Math.sin(p) * rz]);
+      };
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+        const pts = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)];
+        // `paint(i, j)`: a colour per patch (a Holstein's spots), else the one colour.
+        this.face(pts, opts.paint ? opts.paint(i, j) || color : color, { ...opts, center: ctr });
+      }
+      return this;
+    }
+
+    /** Draw at screen origin (ox, oy), zoom z. */
+    draw(ctx, ox, oy, z, opts = {}) {
+      const P = p => { const q = proj(p); return [ox + q[0] * z, oy + q[1] * z]; };
+      // Shadows first, into their own layer so overlapping parts don't darken twice.
+      if (opts.shadows !== false) {
+        const sh = Scene.shadowCanvas(ctx.canvas);
+        const g = sh.getContext('2d');
+        g.setTransform(ctx.getTransform());
+        g.clearRect(0, 0, sh.width, sh.height);
+        g.fillStyle = '#000'; g.strokeStyle = '#000';
+        const S = p => P([p[0] - (SUN[0] / SUN[2]) * p[2], p[1] - (SUN[1] / SUN[2]) * p[2], 0]);
+        for (const it of this.items) {
+          if (!it.shadow) continue;
+          if (it.kind === 'face') {
+            g.beginPath(); it.pts.forEach((p, k) => { const q = S(p); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fill();
+          } else {
+            const a = S(it.pts[0]), b = S(it.pts[1]);
+            g.lineWidth = Math.max(1, it.width * z * 0.8); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+          }
+        }
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = opts.shadowAlpha ?? 0.28; ctx.drawImage(sh, 0, 0); ctx.restore();
+      }
+      const items = this.items.filter(it => it.kind !== 'face' || it.two || dot(it.n, VIEW) > -1e-6);
+      items.sort((a, b) => (dot(a.c, VIEW) + a.bias) - (dot(b.c, VIEW) + b.bias));
+      for (const it of items) {
+        ctx.globalAlpha = it.alpha;
+        if (it.kind === 'line') {
+          const a = P(it.pts[0]), b = P(it.pts[1]);
+          ctx.strokeStyle = it.color; ctx.lineWidth = Math.max(0.6, it.width * z); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+          continue;
+        }
+        const n = it.two && dot(it.n, VIEW) < 0 ? mul(it.n, -1) : it.n;
+        const lit = it.glow ? 1 : 0.58 + 0.5 * Math.max(0, dot(n, SUN)) - 0.08 * Math.max(0, -n[2]);
+        ctx.fillStyle = shadeHex(it.color, lit);
+        ctx.beginPath(); it.pts.forEach((p, k) => { const q = P(p); k ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fill();
+        // A hairline in the face's own colour closes the seams between faces.
+        ctx.strokeStyle = it.line || ctx.fillStyle; ctx.lineWidth = it.line ? Math.max(0.5, 0.6 * z) : 0.6; ctx.lineJoin = 'round'; ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    static shadowCanvas(c) {
+      if (!c._shadow || c._shadow.width !== c.width || c._shadow.height !== c.height) {
+        c._shadow = document.createElement('canvas'); c._shadow.width = c.width; c._shadow.height = c.height;
+      }
+      return c._shadow;
+    }
+  }
+
+  const rgbCache = new Map();
+  function shadeHex(hex, k) {
+    let c = rgbCache.get(hex);
+    if (!c) { const h = hex.replace('#', ''); c = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); rgbCache.set(hex, c); }
+    const f = v => Math.max(0, Math.min(255, Math.round(v * k)));
+    return `rgb(${f(c[0])},${f(c[1])},${f(c[2])})`;
+  }
+
+  /** A patch of ground under a model: a diamond of `cells` × `cells` grid cells, centred on the origin. */
+  function ground(ctx, ox, oy, z, cells, color = '#b9a86c', alt = '#ad9c62') {
+    const h = (cells * 15) / 2;
+    for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) {
+      const x0 = -h + i * 15, y0 = -h + j * 15;
+      const pts = [[x0, y0, 0], [x0 + 15, y0, 0], [x0 + 15, y0 + 15, 0], [x0, y0 + 15, 0]].map(p => { const q = proj(p); return [ox + q[0] * z, oy + q[1] * z]; });
+      ctx.fillStyle = (i + j) % 2 ? color : alt;
+      ctx.beginPath(); pts.forEach((p, k) => (k ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath(); ctx.fill();
+    }
+  }
+
+  window.Iso3D = { Scene, frame, proj, ground, bearingVec, bearingAngle, norm, add, sub, mul, KX, KY, KZ };
+})();
+</script>
+<script>/**
+ * Models for the art review sheet, built with Iso3D in feet. Each adds its faces to a Scene, placed by
+ * a frame (where it stands and which way it faces). Nothing here is in the game yet: it's for review.
+ */
+(function () {
+  const { frame, bearingAngle } = Iso3D;
+
+  const C = {
+    tower: '#e4e7ea', nacelle: '#eef0f2', blade: '#f2f3f4', steel: '#8b9298', steelDark: '#6d747a',
+    wood: '#7a5c3e', wire: '#2b2d30', tire: '#2a2a2a', rim: '#8c8c8c', glass: '#3a4a58', seat: '#2e2e2e',
+    white: '#ecebe4', tank: '#e9e6dc', red: '#b8322a', hoseRed: '#c23a2a', amber: '#ffb52e', yellow: '#e6c23a',
+    pants: '#4d6342', skin: '#dcb08a', hatWhite: '#f2efe4', hatRed: '#d84a2a', concrete: '#b7b3aa', asphalt: '#5b5d60',
+  };
+
+  // ---------- Wind turbine ----------
+  /**
+   * A utility wind turbine. Real ones are ~260 ft to the hub with 150 ft blades, which would tower over
+   * the game's houses; `scale` shrinks the whole machine (1 = true size). The rotor faces into the wind
+   * (it sits upwind of the tower) and turns at `rotor` radians.
+   */
+  function turbine(S, at, windFromDeg, rotor, scale = 0.4) {
+    const s = v => v * scale, H = s(262);
+    const F = frame(at);
+    S.cyl(F, [0, 0, 0], [0, 0, H], s(8), s(4.8), C.tower, 16, { caps: false });
+    S.box(F, -s(9), s(9), -s(9), s(9), 0, s(3), C.concrete); // foundation
+    S.box(F, s(7.2), s(8.2), -s(2), s(2), 0, s(7), '#c9ccce'); // door
+    // Nacelle: the rotor end points at where the wind comes from.
+    const N = frame([at[0], at[1], at[2] + H], bearingAngle(windFromDeg));
+    S.box(N, -s(30), s(12), -s(6.5), s(6.5), -s(5), s(8), C.nacelle, { top: '#f6f7f8' });
+    S.cyl(N, [s(12), 0, s(1)], [s(16), 0, s(1)], s(5.5), s(5.5), C.nacelle, 12, { caps: false });
+    S.cyl(N, [s(16), 0, s(1)], [s(24), 0, s(1)], s(5.5), s(0.6), '#f4f5f6', 12);
+    // Blades, in the plane across the nacelle, swept slightly back.
+    for (let k = 0; k < 3; k++) {
+      const a = rotor + (k * 2 * Math.PI) / 3, dy = Math.cos(a), dz = Math.sin(a), py = -dz, pz = dy;
+      const pt = (r, side, x) => [s(17 + x), s(r * dy + side * py), s(1 + r * dz + side * pz)];
+      S.face([pt(4, 4, 0), pt(40, 5.5, -1), pt(150, 1.2, -4), pt(152, 0, -4), pt(150, -1, -4), pt(40, -2.5, -1), pt(4, -3, 0)].map(N), C.blade, { bias: 2 });
+    }
+  }
+
+  // ---------- Power lines ----------
+  /** A steel lattice transmission tower (double circuit), `scale` as for the turbine. Returns its six wire points. */
+  function latticeTower(S, at, heading, scale = 0.5) {
+    const s = v => v * scale, F = frame(at, heading);
+    const levels = [[0, 13], [s(30), 9.5], [s(60), 6], [s(80), 4.5], [s(118), 3]].map(([z, w]) => [z, s(w)]);
+    const legs = ([z, w]) => [[-w, -w, z], [w, -w, z], [w, w, z], [-w, w, z]].map(F);
+    // Steel members keep a readable width whatever the scale: at true thickness they'd vanish.
+    const col = C.steelDark;
+    for (let i = 0; i < levels.length; i++) {
+      const L = legs(levels[i]);
+      for (let k = 0; k < 4; k++) S.line(L[k], L[(k + 1) % 4], col, 1.0);
+      if (i + 1 < levels.length) {
+        const M = legs(levels[i + 1]);
+        for (let k = 0; k < 4; k++) {
+          S.line(L[k], M[k], col, 1.6);
+          S.line(L[k], M[(k + 1) % 4], col, 0.7); S.line(L[(k + 1) % 4], M[k], col, 0.7); // X bracing
+        }
+      }
+    }
+    // Cross arms at three heights, each carrying a wire either side on a hanging insulator.
+    const wires = [];
+    for (const [z, reach] of [[s(84), s(26)], [s(98), s(30)], [s(112), s(22)]]) {
+      for (const side of [-1, 1]) {
+        const a = F([0, side * s(4), z]), b = F([0, side * reach, z]), b2 = F([0, side * reach * 0.4, z + s(6)]);
+        S.line(a, b, col, 1.3); S.line(b, b2, col, 0.8);
+        const tip = F([0, side * reach, z - s(9)]);
+        S.line(b, tip, '#d7d2c4', 1.4); // insulator string
+        wires.push(tip);
+      }
+    }
+    const peak = F([0, 0, s(124)]);
+    S.line(legs(levels[4])[0], peak, col, 0.9); S.line(legs(levels[4])[2], peak, col, 0.9);
+    wires.push(peak); // the shield wire on top
+    return wires;
+  }
+
+  /** A wooden H-frame pole (smaller transmission). Returns its three wire points. */
+  function hFrame(S, at, heading, scale = 0.6) {
+    const s = v => v * scale, F = frame(at, heading), wires = [];
+    for (const y of [-s(9), s(9)]) S.cyl(F, [0, y, 0], [0, y, s(58)], s(0.9), s(0.7), C.wood, 8);
+    S.box(F, -s(0.6), s(0.6), -s(15), s(15), s(50), s(51.5), C.wood);
+    S.line(F([0, -s(9), s(44)]), F([0, s(9), s(49)]), C.wood, s(0.5)); S.line(F([0, s(9), s(44)]), F([0, -s(9), s(49)]), C.wood, s(0.5));
+    for (const y of [-s(13), 0, s(13)]) { const a = F([0, y, s(51.5)]), b = F([0, y, s(47)]); S.line(a, b, '#d7d2c4', s(1.2)); wires.push(b); }
+    return wires;
+  }
+
+  /** A wooden distribution pole along a country road, with a cross arm and (sometimes) a transformer can. */
+  function distPole(S, at, heading, scale = 0.8, transformer = false) {
+    const s = v => v * scale, F = frame(at, heading), wires = [];
+    S.cyl(F, [0, 0, 0], [0, 0, s(36)], s(0.65), s(0.5), C.wood, 8);
+    S.box(F, -s(0.35), s(0.35), -s(4.5), s(4.5), s(33), s(33.8), C.wood);
+    for (const y of [-s(4), s(4)]) { const a = F([0, y, s(33.8)]), b = F([0, y, s(34.8)]); S.line(a, b, '#d7d2c4', s(0.9)); wires.push(b); }
+    wires.push(F([0, 0, s(37)]));
+    if (transformer) S.cyl(F, [s(1.4), 0, s(26)], [s(1.4), 0, s(30)], s(1.2), s(1.2), '#9aa0a4', 10, { cap: '#7d8387' });
+    return wires;
+  }
+
+  /** Wires slung between matching points on successive structures, sagging in a catenary. */
+  function wires(S, sets, sagFt = 8) {
+    for (let t = 0; t + 1 < sets.length; t++) {
+      const A = sets[t], B = sets[t + 1];
+      for (let k = 0; k < Math.min(A.length, B.length); k++) {
+        const n = 12;
+        let prev = A[k];
+        for (let i = 1; i <= n; i++) {
+          const u = i / n, sag = sagFt * 4 * u * (1 - u);
+          const p = [A[k][0] + (B[k][0] - A[k][0]) * u, A[k][1] + (B[k][1] - A[k][1]) * u, A[k][2] + (B[k][2] - A[k][2]) * u - sag];
+          S.line(prev, p, C.wire, 0.25, { shadow: true, alpha: 0.9 });
+          prev = p;
+        }
+      }
+    }
+  }
+
+  // ---------- People (for vehicles) ----------
+  function sitter(S, F, x, y, z, hat = C.hatWhite) {
+    S.box(F, x - 0.7, x + 0.7, y - 0.8, y + 0.8, z, z + 2.3, C.yellow);
+    S.blob(F, [x + 0.1, y, z + 2.9], 0.55, 0.55, 0.6, C.skin, { nu: 8, nv: 4 });
+    S.blob(F, [x + 0.1, y, z + 3.3], 0.75, 0.75, 0.4, hat, { nu: 8, nv: 4 });
+  }
+
+  function wheel(S, F, x, y, z, r, w, col = C.tire) {
+    S.cyl(F, [x, y - w / 2, z], [x, y + w / 2, z], r, r, col, 12, { cap: C.rim });
+  }
+
+  // ---------- Vehicles ----------
+  /** A side-by-side UTV with a 50 gal skid unit (tank, pump, hose reel) in the bed. */
+  function utv(S, at, heading, opts = {}) {
+    const F = frame(at, heading), body = opts.color || '#a3302a';
+    for (const x of [3.4, -3.3]) for (const y of [-2.1, 2.1]) wheel(S, F, x, y, 1.15, 1.15, 0.9);
+    S.box(F, -4.9, 4.9, -2.0, 2.0, 0.9, 1.9, '#333333');
+    S.box(F, 2.4, 5.0, -2.1, 2.1, 1.6, 3.2, body, { top: body });  // hood
+    S.box(F, -0.6, 2.4, -2.1, 2.1, 1.6, 2.4, body);                // floor/sides
+    S.box(F, 0.0, 1.4, -1.8, 1.8, 2.4, 3.1, C.seat);               // seat
+    S.box(F, -0.4, 0.0, -1.8, 1.8, 2.4, 4.6, C.seat);              // seat back
+    // Roll cage.
+    const cage = '#2c2c2c';
+    for (const y of [-2.0, 2.0]) {
+      S.line(F([-0.6, y, 2.4]), F([-0.6, y, 6.3]), cage, 0.35, { bias: 4 }); S.line(F([2.5, y, 3.0]), F([1.9, y, 6.3]), cage, 0.35, { bias: 4 });
+    }
+    S.box(F, -0.9, 2.2, -2.15, 2.15, 6.3, 6.5, '#2a2a2a', { bias: 6 }); // roof: over the riders' heads
+    // Bed with the skid unit.
+    S.box(F, -4.9, -0.6, -2.1, 2.1, 1.9, 2.9, body);
+    S.box(F, -4.5, -1.5, -1.6, 1.6, 2.9, 5.0, C.tank, { top: '#f3f1ea' });
+    S.cyl(F, [-4.0, 0, 5.0], [-4.0, 0, 5.3], 0.45, 0.45, '#333', 8); // fill cap
+    S.cyl(F, [-1.0, -1.3, 3.9], [-1.0, 1.3, 3.9], 0.95, 0.95, C.hoseRed, 12, { stripe: '#9e2c20', cap: '#5a5a5a' });
+    S.box(F, -1.4, -0.7, -1.8, -1.1, 2.9, 3.6, '#4a4a4a'); // pump
+    S.face([F([5.0, -1.6, 2.6]), F([5.0, -0.9, 2.6]), F([5.0, -0.9, 2.9]), F([5.0, -1.6, 2.9])], '#fff4c0', { glow: true, shadow: false, bias: 0.5 });
+    S.face([F([5.0, 0.9, 2.6]), F([5.0, 1.6, 2.6]), F([5.0, 1.6, 2.9]), F([5.0, 0.9, 2.9])], '#fff4c0', { glow: true, shadow: false, bias: 0.5 });
+    if (opts.crew) { sitter(S, F, 0.55, -0.9, 2.4, C.hatRed); sitter(S, F, 0.55, 0.9, 2.4); }
+  }
+
+  /** An ATV with a 25 gal spot sprayer on the back rack. */
+  function atv(S, at, heading, opts = {}) {
+    const F = frame(at, heading), body = opts.color || '#3d5a2e';
+    for (const x of [2.1, -2.0]) for (const y of [-1.55, 1.55]) wheel(S, F, x, y, 1.0, 1.0, 0.85);
+    S.box(F, -2.9, 2.9, -1.1, 1.1, 1.0, 2.0, '#2f2f2f');
+    S.box(F, 1.2, 3.1, -1.9, 1.9, 2.0, 2.7, body);   // front fenders
+    S.box(F, -2.7, -0.9, -1.9, 1.9, 2.0, 2.6, body);  // rear fenders
+    S.box(F, -0.9, 1.2, -0.8, 0.8, 1.8, 3.1, body);   // tank/body
+    S.box(F, -1.4, 0.6, -0.6, 0.6, 3.0, 3.5, C.seat); // seat
+    S.line(F([1.6, -1.3, 3.9]), F([1.6, 1.3, 3.9]), '#222', 0.25); S.line(F([1.3, 0, 3.0]), F([1.6, 0, 3.9]), '#222', 0.25);
+    S.line(F([3.1, -1.8, 2.8]), F([3.1, 1.8, 2.8]), '#222', 0.18); // front rack
+    S.box(F, -3.0, -1.3, -1.4, 1.4, 2.6, 2.75, '#222');               // rear rack
+    S.box(F, -2.9, -1.4, -1.1, 1.1, 2.75, 4.2, '#d8cf3a', { top: '#e5dc4a' }); // spot sprayer tank
+    S.box(F, -1.7, -1.4, -1.0, -0.4, 2.75, 3.2, '#222');
+    S.cyl(F, [-2.6, 1.2, 3.3], [-2.6, 1.2, 3.7], 0.5, 0.5, '#222', 8); // hose coil
+    if (opts.crew) sitter(S, F, -0.3, 0, 3.2);
+  }
+
+  /** A pickup with a slip-on tank (about 200 gal) and pump in the bed, amber light bar on the cab. */
+  function pickup(S, at, heading, opts = {}) {
+    const F = frame(at, heading), body = opts.color || '#e9e9e4';
+    for (const x of [6.0, -5.2]) for (const y of [-2.75, 2.75]) wheel(S, F, x, y, 1.45, 1.45, 1.0);
+    S.box(F, -9.4, 9.3, -2.9, 2.9, 1.3, 3.0, body);              // body sides / chassis
+    S.box(F, 5.0, 9.3, -2.9, 2.9, 3.0, 4.4, body);                // hood
+    S.box(F, 0.6, 5.0, -2.9, 2.9, 3.0, 6.6, body);                // cab
+    S.face([F([5.0, -2.6, 4.5]), F([5.0, 2.6, 4.5]), F([4.2, 2.5, 6.4]), F([4.2, -2.5, 6.4])], C.glass, { bias: 0.4, shadow: false }); // windshield
+    for (const y of [-2.91, 2.91]) S.face([F([1.0, y, 4.5]), F([4.3, y, 4.5]), F([4.0, y, 6.2]), F([1.1, y, 6.2])], C.glass, { bias: 0.4, shadow: false });
+    S.box(F, 1.6, 2.6, -2.2, 2.2, 6.6, 7.0, C.amber, { glow: true });  // light bar
+    S.box(F, -9.4, 0.5, -2.9, -2.5, 3.0, 4.4, body); S.box(F, -9.4, 0.5, 2.5, 2.9, 3.0, 4.4, body); S.box(F, -9.4, -9.0, -2.5, 2.5, 3.0, 4.4, body); // bed walls
+    S.box(F, -8.8, -2.6, -2.3, 2.3, 3.0, 5.6, C.tank, { top: '#f3f1ea' });       // slip-on tank
+    S.cyl(F, [-1.8, -2.0, 4.4], [-1.8, 2.0, 4.4], 1.1, 1.1, C.hoseRed, 12, { stripe: '#9e2c20', cap: '#5a5a5a' });
+    S.box(F, -2.5, -1.0, 0.8, 2.2, 3.0, 3.8, '#454545'); // pump
+    S.box(F, 9.25, 9.35, -2.5, 2.5, 1.6, 2.4, '#333');   // grille
+    if (opts.crew) { sitter(S, F, 2.6, -1.2, 3.6, C.hatRed); }
+  }
+
+  /**
+   * A water truck (tender, ~1,500 gal), usually parked unattended where people refill back cans and
+   * UTVs, with a folding drop tank beside it if `dropTank`.
+   */
+  function tender(S, at, heading, opts = {}) {
+    const F = frame(at, heading), body = opts.color || '#b8322a';
+    for (const x of [11.2, -5.0, -8.6]) for (const y of [-3.4, 3.4]) wheel(S, F, x, y, 1.8, 1.8, 1.2);
+    S.box(F, -13, 15.5, -1.8, 1.8, 1.8, 3.2, '#2c2c2c');           // frame rails
+    S.box(F, 12.0, 15.8, -3.6, 3.6, 2.8, 6.0, body);               // hood
+    S.box(F, 8.0, 12.0, -3.9, 3.9, 2.8, 10.2, body, { top: '#c23c33' }); // cab
+    S.face([F([12.0, -3.5, 6.6]), F([12.0, 3.5, 6.6]), F([11.5, 3.4, 9.6]), F([11.5, -3.4, 9.6])], C.glass, { bias: 0.4, shadow: false });
+    for (const y of [-3.91, 3.91]) S.face([F([8.6, y, 6.6]), F([11.6, y, 6.6]), F([11.4, y, 9.4]), F([8.8, y, 9.4])], C.glass, { bias: 0.4, shadow: false });
+    S.box(F, 9.2, 10.6, -2.6, 2.6, 10.2, 10.6, '#d33', { glow: true }); // light bar
+    S.cyl(F, [-12.8, 0, 6.6], [7.4, 0, 6.6], 3.9, 3.9, opts.tank || '#d9d6cf', 16, { cap: '#c8c5be' }); // tank
+    for (const x of [-8, -2, 4]) S.cyl(F, [x, 0, 6.6], [x + 0.25, 0, 6.6], 4.0, 4.0, '#9e9a92', 16, { caps: false }); // bands
+    S.box(F, -13.6, -12.6, -3.0, 3.0, 2.6, 4.4, '#555');         // rear pump and valves
+    S.cyl(F, [-13.4, -2.4, 3.2], [-15.4, -2.4, 3.2], 0.4, 0.4, '#666', 8);
+    if (opts.dropTank) {
+      const D = frame([at[0], at[1], at[2]], heading).sub([-21, 10, 0]);
+      S.cyl(D, [0, 0, 0], [0, 0, 2.6], 5.2, 5.2, '#2f6fae', 16, { cap: '#5c9fd6' });
+      S.face(Array.from({ length: 16 }, (_, k) => { const t = (k / 16) * Math.PI * 2; return D([Math.cos(t) * 4.9, Math.sin(t) * 4.9, 2.4]); }), '#3d86c4', { glow: true, shadow: false, bias: 1 });
+      // A hose from the truck's valves to the drop tank.
+      let prev = F([-14.5, -2.4, 3.0]);
+      for (let i = 1; i <= 8; i++) {
+        const u = i / 8, q = D([-6 + 6 * u * 0.2, -10 + 10 * u * 0.9, 2.6 * u * u + 0.3]);
+        const p = [prev[0] + (q[0] - prev[0]) * 0.5, prev[1] + (q[1] - prev[1]) * 0.5, prev[2] + (q[2] - prev[2]) * 0.5];
+        S.line(prev, q, '#2f2f2f', 0.4); prev = q; void p;
+      }
+    }
+  }
+
+  // ---------- Suburban businesses ----------
+  function windowRow(S, F, x0, x1, y, z0, z1, n, color = '#41505c', lit = false) {
+    const w = (x1 - x0) / n;
+    for (let k = 0; k < n; k++) {
+      const a = x0 + k * w + w * 0.15, b = x0 + (k + 1) * w - w * 0.15;
+      S.face([F([a, y, z0]), F([b, y, z0]), F([b, y, z1]), F([a, y, z1])], color, { bias: 0.3, glow: lit, shadow: false });
+    }
+  }
+
+  /** A gas station: pump canopy over two islands, a convenience store behind, and a price sign at the road. */
+  function gasStation(S, at, heading, opts = {}) {
+    const F = frame(at, heading), brand = opts.brand || '#2f7d4a';
+    // Paving.
+    S.face([F([-48, -40, 0.05]), F([48, -40, 0.05]), F([48, 62, 0.05]), F([-48, 62, 0.05])], '#8e8c88', { shadow: false, bias: -50 });
+    for (const x of [-12, 12]) S.box(F, x - 2, x + 2, -14, 14, 0, 0.6, C.concrete); // islands
+    for (const x of [-12, 12]) for (const y of [-7, 7]) S.box(F, x - 1.1, x + 1.1, y - 1.6, y + 1.6, 0.6, 6, '#e8e6e0', { side: '#d8d5cc' });
+    for (const x of [-12, 12]) for (const y of [-12, 12]) S.cyl(F, [x, y, 0.6], [x, y, 15], 0.8, 0.8, '#d9d9d9', 8);
+    // The canopy is drawn after its pillars (bias) so a pillar never shows through the roof.
+    S.box(F, -26, 26, -20, 20, 15, 17.5, '#f4f4f2', { side: brand, end: brand, front: brand, bias: 40 });
+    // The store, facing the pumps (and the road beyond them).
+    const st = F.sub([0, 42, 0]);
+    S.box(st, -26, 26, -14, 14, 0, 13, '#c9b48d', { top: '#6b6a66' });
+    S.box(st, -26.3, 26.3, -14.3, -12.6, 10.5, 14.5, brand);           // sign band
+    windowRow(S, st, -22, 10, -14.05, 2, 9, 4, '#7fa2b8', true);
+    S.face([st([13, -14.05, 0]), st([19, -14.05, 0]), st([19, -14.05, 8]), st([13, -14.05, 8])], '#3c4c58', { bias: 0.3, shadow: false }); // door
+    S.box(st, 18, 24, 8, 13, 13, 16, '#9c9c9c'); // rooftop unit
+    // The price sign at the road corner.
+    const sg = F.sub([40, -34, 0]);
+    S.cyl(sg, [0, 0, 0], [0, 0, 16], 0.6, 0.6, '#777', 8);
+    S.box(sg, -0.5, 0.5, -4, 4, 16, 26, '#f4f4f2', { side: brand });
+    S.box(sg, -0.6, 0.6, -3.4, 3.4, 17, 22, '#2a2a2a', { side: '#2a2a2a' });
+  }
+
+  /** A small strip of shops with a shared parking lot: three storefronts under a flat roof with a parapet. */
+  function stripMall(S, at, heading) {
+    const F = frame(at, heading);
+    S.face([F([-58, -42, 0.05]), F([58, -42, 0.05]), F([58, 30, 0.05]), F([-58, 30, 0.05])], '#7d7c79', { shadow: false, bias: -60 });
+    for (let x = -50; x <= 50; x += 10) S.line(F([x, -40, 0.1]), F([x, -26, 0.1]), '#dedad0', 0.35, { shadow: false }); // stalls
+    const B = F.sub([0, 14, 0]);
+    S.box(B, -55, 55, -14, 14, 0, 15, '#b8a68a', { top: '#5e5d5a' });
+    S.box(B, -55.3, 55.3, -14.3, -12, 15, 18, '#a39276'); // parapet front
+    const fronts = [['#2f5f8f', '#8fb2cf'], ['#8f2f3a', '#d4a2a8'], ['#4f7a35', '#b5cf9f']];
+    fronts.forEach(([awn, win], k) => {
+      const x0 = -55 + k * 36.7, x1 = x0 + 36.7;
+      windowRow(S, B, x0 + 3, x1 - 9, -14.05, 2, 9.5, 3, win, true);
+      S.face([B([x1 - 8, -14.05, 0]), B([x1 - 3, -14.05, 0]), B([x1 - 3, -14.05, 8]), B([x1 - 8, -14.05, 8])], '#33404a', { bias: 0.3, shadow: false });
+      // A sloping awning over each front.
+      S.face([B([x0 + 1, -14, 11.5]), B([x1 - 1, -14, 11.5]), B([x1 - 1, -18.5, 9.5]), B([x0 + 1, -18.5, 9.5])], awn, { bias: 0.6 });
+      S.box(B, x0 + 6, x1 - 6, -14.4, -14.1, 12.2, 14.3, '#f2eee4'); // sign
+    });
+  }
+
+  // ---------- Livestock and fences ----------
+  const COATS = {
+    holstein: { body: '#f2f0ea', spot: '#1e1c1a', head: '#f2f0ea', muzzle: '#d9a9a0' },
+    angus: { body: '#1f1d1b', spot: null, head: '#1f1d1b', muzzle: '#3a3330' },
+    hereford: { body: '#8a3f22', spot: null, head: '#f2efe6', muzzle: '#e0b8a8' },
+    bay: { body: '#6b3b1f', spot: null, head: '#6b3b1f', muzzle: '#2a1a12', mane: '#1a1210' },
+    chestnut: { body: '#a0522d', spot: null, head: '#a0522d', muzzle: '#5a2e18', mane: '#7a3a1c' },
+    gray: { body: '#c8c6c0', spot: null, head: '#b8b6b0', muzzle: '#5a5856', mane: '#8a8884' },
+  };
+  /** A leg that swings fore and aft about the hip by `swing` radians. */
+  function leg(S, F, x, y, top, len, r, color, swing, hoof = '#2a221c') {
+    const fx = x + Math.sin(swing) * len, fz = top - Math.cos(swing) * len;
+    S.cyl(F, [x, y, top], [fx, y, fz + 0.25], r, r * 0.8, color, 6);
+    S.cyl(F, [fx, y, fz + 0.25], [fx, y, Math.max(0, fz)], r * 0.8, r * 0.85, hoof, 6);
+  }
+  /**
+   * A cow, feet in feet (about 7 ft long, 4.5 ft at the back). `t`: time (s) for grazing and walking;
+   * `pose`: 'graze' (head down, cropping, now and then a step) or 'walk'. `seed` varies spots and timing.
+   */
+  function cow(S, at, heading, opts = {}) {
+    const F = frame(at, heading), c = COATS[opts.coat || 'holstein'], t = (opts.t || 0) + (opts.seed || 0) * 1.7;
+    const walking = opts.pose === 'walk', ph = t * 3.2, sw = walking ? 0.32 : 0;
+    const legC = c.spot ? '#e8e6e0' : c.body;
+    for (const [x, y, k] of [[2.1, 0.75, 0], [2.1, -0.75, Math.PI], [-2.2, 0.75, Math.PI], [-2.2, -0.75, 0]]) leg(S, F, x, y, 2.6, 2.4, 0.28, legC, sw * Math.sin(ph + k));
+    const rng = n => Math.abs(Math.sin(n * 12.9898 + (opts.seed || 0) * 78.233) * 43758.5453) % 1;
+    const paint = c.spot ? (i, j) => (rng(i * 7 + j * 13) < 0.38 ? c.spot : null) : null;
+    S.blob(F, [0, 0, 3.4], 3.3, 1.35, 1.2, c.body, { nu: 12, nv: 6, paint });
+    S.blob(F, [-0.4, 0, 2.55], 1.1, 0.75, 0.4, c.spot ? '#e9c9c2' : c.body, { nu: 8, nv: 4 }); // udder/belly
+    // Head: down in the grass while grazing (bobbing as it crops), up when walking.
+    const graze = walking ? 0 : 0.75 + 0.15 * Math.sin(t * 5);
+    const nz = 3.9 - graze * 2.6, nx = 3.7 + graze * 0.4;
+    S.cyl(F, [2.9, 0, 3.8], [nx - 0.3, 0, nz + 0.3], 0.65, 0.5, c.body, 8);
+    S.blob(F, [nx, 0, nz], 0.85, 0.55, 0.55, c.head, { nu: 8, nv: 4 });
+    S.blob(F, [nx + 0.75, 0, nz - 0.2], 0.4, 0.45, 0.35, c.muzzle, { nu: 6, nv: 3 });
+    for (const y of [-0.62, 0.62]) S.blob(F, [nx - 0.3, y, nz + 0.35], 0.2, 0.32, 0.12, c.body, { nu: 6, nv: 3 }); // ears
+    // Tail, swishing.
+    const ts = Math.sin(t * 2.1) * 0.5;
+    S.line(F([-3.2, 0, 4.0]), F([-3.5, ts, 1.6]), c.spot ? '#e8e6e0' : c.body, 0.18);
+    S.blob(F, [-3.5, ts, 1.5], 0.15, 0.15, 0.3, '#1e1c1a', { nu: 5, nv: 3 });
+  }
+  /** A horse (about 8 ft long, 5 ft at the withers), grazing or walking like the cow. */
+  function horse(S, at, heading, opts = {}) {
+    const F = frame(at, heading), c = COATS[opts.coat || 'bay'], t = (opts.t || 0) + (opts.seed || 0) * 2.3;
+    const walking = opts.pose === 'walk', ph = t * 3.6, sw = walking ? 0.36 : 0;
+    for (const [x, y, k] of [[2.3, 0.6, 0], [2.3, -0.6, Math.PI], [-2.4, 0.6, Math.PI], [-2.4, -0.6, 0]]) leg(S, F, x, y, 3.2, 3.0, 0.22, c.body, sw * Math.sin(ph + k), '#3a3430');
+    S.blob(F, [0, 0, 4.1], 3.3, 1.15, 1.1, c.body, { nu: 12, nv: 6 });
+    const graze = walking ? 0 : 0.8 + 0.12 * Math.sin(t * 4);
+    // A long neck up to the head, or reaching down to the grass.
+    const hx = 4.6 + graze * 0.2, hz = 6.6 - graze * 5.6;
+    S.cyl(F, [2.6, 0, 4.6], [hx - 0.6, 0, hz + 0.3], 0.75, 0.45, c.body, 8);
+    S.blob(F, [hx, 0, hz], 1.1, 0.42, 0.45, c.head, { nu: 8, nv: 4 });
+    S.blob(F, [hx + 0.9, 0, hz - 0.15], 0.35, 0.36, 0.32, c.muzzle, { nu: 6, nv: 3 });
+    for (const y of [-0.22, 0.22]) S.cyl(F, [hx - 0.6, y, hz + 0.35], [hx - 0.7, y, hz + 0.95], 0.12, 0.02, c.body, 4);
+    S.line(F([2.8, 0, 5.4]), F([hx - 0.7, 0, hz + 0.6]), c.mane, 0.4); // mane
+    const ts = Math.sin(t * 1.7) * 0.4;
+    S.line(F([-3.2, 0, 4.6]), F([-3.9, ts, 2.2]), c.mane, 0.45);
+  }
+  /**
+   * A pasture fence from a to b (feet): wooden posts every `every` ft with strands of wire, or (`board`)
+   * three white boards, as horse farms have. Returns the posts' positions (each could be wetted down).
+   */
+  function fence(S, a, b, opts = {}) {
+    const every = opts.every || 10, len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / every));
+    const posts = [];
+    for (let k = 0; k <= n; k++) {
+      const u = k / n, p = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 0];
+      const F = frame(p);
+      if (opts.board) S.box(F, -0.25, 0.25, -0.25, 0.25, 0, 4.6, '#f0eee6');
+      else S.cyl(F, [0, 0, 0], [0, 0, 4.4], 0.28, 0.24, '#7a5c3e', 6);
+      posts.push(p);
+    }
+    for (let k = 0; k < n; k++) {
+      const p = posts[k], q = posts[k + 1];
+      for (const z of opts.board ? [1.4, 2.7, 4.0] : [1.2, 2.2, 3.2, 4.1]) {
+        if (opts.board) {
+          const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), nx = (-dy / L) * 0.06, ny = (dx / L) * 0.06;
+          S.face([[p[0] + nx, p[1] + ny, z - 0.3], [q[0] + nx, q[1] + ny, z - 0.3], [q[0] + nx, q[1] + ny, z + 0.3], [p[0] + nx, p[1] + ny, z + 0.3]], '#f4f2ea', { bias: 0.2 });
+        } else S.line([p[0], p[1], z], [q[0], q[1], z - 0.1], '#5d5a55', 0.12, { alpha: 0.9 });
+      }
+    }
+    return posts;
+  }
+
+  window.Models = { C, cow, horse, fence, turbine, latticeTower, hFrame, distPole, wires, utv, atv, pickup, tender, gasStation, stripMall };
+})();
+</script>
+<script>/**
+ * Crew member art for review: one stick-figure rig (hips, knees, shoulders, elbows) that three styles
+ * dress differently, and five animations that pose it. Drawn on a 2D canvas in sprite px, feet at (0, 0),
+ * facing right (flip for left), at the size the game draws people (a touch larger than life).
+ *
+ * Styles:
+ *  - current: what's in the game now (for comparison).
+ *  - field: slimmer and more true to life, with gloves, boots, goggles on the hard hat, line gear, a
+ *    piston-pump back can and a drip torch with its loop wand.
+ *  - bold: chunky strategy-game look: big heads and hands, dark outlines, strong colours. Reads at any zoom.
+ */
+(function () {
+  const STYLES = {
+    current: {
+      name: 'Current (in game now)', leg: 9, torso: 10, torsoW: 5.4, head: 2.2, limb: 2.3, arm: 1.7, armLen: 8.5,
+      shirt: '#e6c23a', shirtBack: '#d4ae2e', pants: '#4d6342', pantsBack: '#44573a', skin: '#dcb08a', boot: '#2a2420',
+      hatIgniter: '#d84a2a', hatHolder: '#f2efe4', outline: null, glove: null, details: false, hatBrim: 3.2,
+    },
+    field: {
+      name: 'Field (truer to life)', leg: 11, torso: 9.2, torsoW: 4.6, head: 1.85, limb: 1.9, arm: 1.35, armLen: 9,
+      shirt: '#e8c63c', shirtBack: '#c9a92c', pants: '#55683f', pantsBack: '#46573a', skin: '#d6a982', boot: '#3a2a1e',
+      hatIgniter: '#cf3b22', hatHolder: '#ecebe2', outline: null, glove: '#7a5a36', details: true, hatBrim: 3.0,
+    },
+    bold: {
+      name: 'Bold (strategy-game)', leg: 7.5, torso: 9, torsoW: 7, head: 3.3, limb: 3.0, arm: 2.4, armLen: 8,
+      shirt: '#ffcf26', shirtBack: '#e0ae12', pants: '#3e6b2d', pantsBack: '#335a26', skin: '#f0bf92', boot: '#2a1f14',
+      hatIgniter: '#e8321c', hatHolder: '#ffffff', outline: '#2a1f14', glove: '#8a6236', details: false, hatBrim: 4.6,
+    },
+  };
+
+  /** Where an elbow goes to put the hand at `t` from shoulder `s` (two-bone reach; bends down/back). */
+  function ik(s, t, a, b, bendSign = 1) {
+    const dx = t[0] - s[0], dy = t[1] - s[1];
+    let d = Math.hypot(dx, dy);
+    const reach = a + b - 0.01;
+    let tx = t[0], ty = t[1];
+    if (d > reach) { tx = s[0] + (dx / d) * reach; ty = s[1] + (dy / d) * reach; d = reach; }
+    const cosA = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d)));
+    const ang = Math.atan2(ty - s[1], tx - s[0]) + bendSign * Math.acos(cosA);
+    return { elbow: [s[0] + Math.cos(ang) * a, s[1] + Math.sin(ang) * a], hand: [tx, ty] };
+  }
+
+  /**
+   * Pose for an animation at time t (seconds): leg angles, body bob and lean, and where each hand goes
+   * (relative to the shoulder), plus what's held and how.
+   */
+  function pose(anim, t, st) {
+    const p = { hipF: 0, kneeF: 0, hipB: 0, kneeB: 0, bob: 0, lean: 0.04, handF: [1.5, 7.5], handB: [-1.2, 7.6], crouch: 0 };
+    const walk = (rate, stride) => {
+      const ph = t * rate * Math.PI * 2, s = Math.sin(ph);
+      p.hipF = stride * s; p.hipB = -stride * s;
+      p.kneeF = Math.max(0, -Math.cos(ph)) * stride * 1.2; p.kneeB = Math.max(0, Math.cos(ph)) * stride * 1.2;
+      p.bob = Math.abs(Math.cos(ph)) * 0.5 - 0.25;
+      p.handF = [1.2 - 3.2 * s, 7.3]; p.handB = [-1.2 + 3.2 * s, 7.3];
+      return ph;
+    };
+    switch (anim) {
+      case 'idle':
+        p.bob = Math.sin(t * 2) * 0.25; p.handF = [1.4, 7.6 + Math.sin(t * 2) * 0.2];
+        break;
+      case 'walk':
+        walk(1.6, 0.42);
+        break;
+      case 'light': {
+        // A slow, steady walk with the torch held out low, wick to the ground beside the path.
+        walk(0.9, 0.3);
+        p.handF = [3.6, 6.0]; p.lean = 0.1;
+        break;
+      }
+      case 'swat': {
+        // Feet set, the tool lifted and brought down hard on the ground ahead, then dragged back.
+        const c = (t * 1.3) % 1;
+        const lift = c < 0.45 ? Math.sin((c / 0.45) * Math.PI * 0.5) : c < 0.6 ? 1 - (c - 0.45) / 0.15 : 0;
+        p.hipF = 0.38; p.hipB = -0.32; p.kneeF = 0.3; p.kneeB = 0.15; p.crouch = 0.8; p.lean = 0.28 - lift * 0.12;
+        p.tool = { pivotUp: lift, drag: c > 0.6 ? (c - 0.6) / 0.4 : 0 };
+        break;
+      }
+      case 'spray': {
+        // Braced, pumping the back can's slide pump, nozzle aimed down at the base of the flames.
+        const pump = Math.sin(t * 7);
+        p.hipF = 0.35; p.hipB = -0.25; p.kneeF = 0.35; p.kneeB = 0.2; p.crouch = 1.0; p.lean = 0.18;
+        p.handF = [5.2 + pump * 1.2, 5.4]; p.handB = [2.0, 5.6];
+        p.pump = pump;
+        break;
+      }
+    }
+    return p;
+  }
+
+  /**
+   * Draw one person. `role`: igniter or holder; `tool`: rake, flapper or broom (holders); facing right.
+   * `fx`: effects state for drips (kept per drawn figure).
+   */
+  function drawPerson(g, styleKey, role, tool, anim, t, fx) {
+    const st = STYLES[styleKey];
+    const p = pose(anim, t, st);
+    const ol = st.outline, olw = 1.1;
+    const stroke = (pts, color, w) => {
+      if (ol) { g.strokeStyle = ol; g.lineWidth = w + olw * 2; g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
+      g.strokeStyle = color; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+    };
+    const fillShape = (draw, color) => {
+      g.beginPath(); draw();
+      if (ol) { g.strokeStyle = ol; g.lineWidth = olw * 2; g.stroke(); }
+      g.fillStyle = color; g.fill();
+    };
+    g.lineCap = 'round'; g.lineJoin = 'round';
+
+    // Legs from the hip, knees bending back.
+    const legHalf = st.leg / 2;
+    const hip = [0, -st.leg + p.crouch * 0.9 + p.bob];
+    const leg = (hipA, kneeA) => {
+      const knee = [hip[0] + Math.sin(hipA) * legHalf, hip[1] + Math.cos(hipA) * legHalf];
+      const foot = [knee[0] + Math.sin(hipA - kneeA) * legHalf, knee[1] + Math.cos(hipA - kneeA) * legHalf];
+      return [hip, knee, foot];
+    };
+    const legB = leg(p.hipB, p.kneeB + p.crouch * 0.25), legF = leg(p.hipF, p.kneeF + p.crouch * 0.25);
+    const shoulder = [hip[0] + Math.sin(p.lean) * st.torso, hip[1] - Math.cos(p.lean) * st.torso];
+    const sB = [shoulder[0] - 0.8, shoulder[1] + 0.4], sF = [shoulder[0] + 0.6, shoulder[1] + 0.3];
+    const handAt = h => [shoulder[0] + h[0], shoulder[1] + h[1]];
+    const a1 = st.armLen * 0.5, a2 = st.armLen * 0.5;
+
+    // Tool geometry (holders swatting): a handle from behind the back hand down to the head on the ground ahead.
+    let toolLine = null;
+    if (role === 'holder' && p.tool) {
+      const up = p.tool.pivotUp, drag = p.tool.drag;
+      const headX = 11 - drag * 3, headY = -0.4 - up * 9;
+      const head = [headX, headY], grip = [shoulder[0] + 1.0, shoulder[1] + 6.2 - up * 2.5];
+      const dir = [head[0] - grip[0], head[1] - grip[1]], L = Math.hypot(dir[0], dir[1]);
+      const u = [dir[0] / L, dir[1] / L];
+      toolLine = { butt: [grip[0] - u[0] * 4, grip[1] - u[1] * 4], head, u };
+      p.handB = [grip[0] - u[0] * 2.5 - shoulder[0], grip[1] - u[1] * 2.5 - shoulder[1]];
+      p.handF = [grip[0] + u[0] * 2.5 - shoulder[0], grip[1] + u[1] * 2.5 - shoulder[1]];
+    } else if (role === 'holder' && anim !== 'spray') {
+      // Carrying the tool at the side while walking or waiting: head trailing behind on the ground.
+      const hf = handAt(p.handF);
+      toolLine = { butt: [hf[0] + 2, hf[1] - 3], head: [hf[0] - 4, -0.4], u: null };
+    }
+
+    const armB = ik(sB, handAt(p.handB), a1, a2, -1), armF = ik(sF, handAt(p.handF), a1, a2, -1);
+
+    // Back can on the back (holders), drawn first.
+    if (role === 'holder') {
+      const cx = shoulder[0] - st.torsoW * 0.5 - 2.0, cy = shoulder[1] + 0.8;
+      const can = g.createLinearGradient(cx - 2, 0, cx + 2.2, 0);
+      can.addColorStop(0, '#8d949b'); can.addColorStop(0.55, '#e2e6ea'); can.addColorStop(1, '#aab1b7');
+      fillShape(() => g.roundRect(cx - 2.1, cy, 4.2, st.details ? 8.5 : 7.5, 1.3), can);
+      if (st.details) { g.strokeStyle = 'rgba(70,74,80,0.6)'; g.lineWidth = 0.4; for (const yy of [cy + 2.6, cy + 5.6]) { g.beginPath(); g.moveTo(cx - 2, yy); g.lineTo(cx + 2, yy); g.stroke(); } }
+    } else if (st.details) {
+      // Line gear pack (igniters).
+      fillShape(() => g.roundRect(shoulder[0] - st.torsoW * 0.5 - 1.8, shoulder[1] + 2.5, 3.2, 5.5, 1.1), '#5b6b3c');
+    }
+
+    // Back arm and leg (darker), then front leg.
+    stroke([sB, armB.elbow, armB.hand], st.shirtBack, st.arm);
+    stroke(legB, st.pantsBack, st.limb);
+    stroke(legF, st.pants, st.limb);
+    // Boots.
+    for (const L of [legB, legF]) { const f = L[2]; stroke([[f[0] - 0.6, f[1] - 0.3], [f[0] + 1.6, f[1] - 0.3]], st.boot, st.limb * 0.75); }
+
+    // Torso.
+    const tw = st.torsoW, th = st.torso + 0.8;
+    g.save(); g.translate(hip[0], hip[1]); g.rotate(p.lean);
+    fillShape(() => g.roundRect(-tw / 2, -th, tw, th + 0.6, Math.min(2, tw / 3)), st.shirt);
+    if (st.details) { g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(-tw / 2 + 0.6, -2.2); g.lineTo(tw / 2 - 0.6, -2.2); g.stroke(); } // belt line
+    if (role === 'holder') { g.strokeStyle = '#3a3a3a'; g.lineWidth = st.details ? 0.6 : 0.7; g.beginPath(); g.moveTo(-tw / 2, -th + 1); g.lineTo(tw / 2 - 0.8, -th * 0.45); g.stroke(); } // can strap
+    g.restore();
+
+    // Head and hard hat.
+    const hc = [shoulder[0] + Math.sin(p.lean) * 1.2 + 0.3, shoulder[1] - 1.0 - st.head];
+    fillShape(() => g.arc(hc[0], hc[1], st.head, 0, Math.PI * 2), st.skin);
+    const hat = role === 'igniter' ? st.hatIgniter : st.hatHolder;
+    fillShape(() => g.ellipse(hc[0], hc[1] - st.head * 0.45, st.head * 1.15, st.head * 0.95, 0, Math.PI, 0), hat);
+    stroke([[hc[0] - st.hatBrim, hc[1] - st.head * 0.4], [hc[0] + st.hatBrim + 0.4, hc[1] - st.head * 0.4]], hat, st.details ? 0.8 : 1.0);
+    if (st.details) {
+      stroke([[hc[0] - st.head * 0.9, hc[1] - st.head * 0.75], [hc[0] + st.head * 0.6, hc[1] - st.head * 0.95]], '#2b2b2b', 0.6); // goggle strap
+      fillShape(() => g.ellipse(hc[0] + st.head * 0.55, hc[1] - st.head * 0.95, 0.7, 0.45, 0, 0, Math.PI * 2), '#5f7f8c');
+      g.fillStyle = '#5b3a24'; g.beginPath(); g.arc(hc[0] + st.head * 0.75, hc[1] + 0.1, 0.25, 0, Math.PI * 2); g.fill(); // eye
+    }
+    if (styleKey === 'bold') { g.fillStyle = '#2a1f14'; g.beginPath(); g.arc(hc[0] + st.head * 0.55, hc[1] + 0.2, 0.45, 0, Math.PI * 2); g.fill(); }
+
+    // What's in hand, then the front arm over it.
+    const hf = armF.hand, hb = armB.hand;
+    if (role === 'igniter') drawTorch(g, st, hf, anim, t, fx, stroke, fillShape);
+    if (role === 'holder' && toolLine) drawTool(g, st, tool, toolLine, stroke, fillShape);
+    if (role === 'holder' && anim === 'spray') drawPump(g, st, hf, hb, shoulder, p, t, stroke, fillShape);
+    stroke([sF, armF.elbow, armF.hand], st.shirt, st.arm);
+    const glove = st.glove || st.skin;
+    for (const h of [hf]) fillShape(() => g.arc(h[0], h[1], st.arm * (styleKey === 'bold' ? 0.75 : 0.6), 0, Math.PI * 2), glove);
+  }
+
+  /** The drip torch: red canister hanging from the hand, wand looping forward and down to a burning wick. */
+  function drawTorch(g, st, h, anim, t, fx, stroke, fillShape) {
+    const lit = anim === 'light' || fx.lit;
+    const big = st === STYLES.bold;
+    const cw = big ? 3.8 : 3.0, ch = big ? 5.2 : 4.6;
+    fillShape(() => g.roundRect(h[0] - cw / 2, h[1] + 0.4, cw, ch, 0.8), '#c8321e');
+    if (st.details) { g.fillStyle = 'rgba(255,255,255,0.25)'; g.fillRect(h[0] - cw / 2 + 0.5, h[1] + 1.2, 0.6, ch - 1.6); }
+    // Wand: up from the canister top, a loop, then forward and down to the wick.
+    const w0 = [h[0] + cw / 2 - 0.4, h[1] + 1.0];
+    const tip = [h[0] + (anim === 'light' ? 6.5 : 5.0), h[1] + (anim === 'light' ? 6.5 : 3.0)];
+    g.strokeStyle = st.outline || '#6a6a6a'; g.lineWidth = big ? 1.1 : 0.7;
+    g.beginPath(); g.moveTo(w0[0], w0[1]);
+    if (st.details) { g.bezierCurveTo(w0[0] + 2.5, w0[1] - 3, w0[0] + 4.2, w0[1] - 0.5, w0[0] + 2.6, w0[1] + 0.6); g.lineTo(tip[0], tip[1]); }
+    else g.quadraticCurveTo(w0[0] + 3, w0[1] - 1, tip[0], tip[1]);
+    g.stroke();
+    if (!lit) return;
+    // The wick flame, flickering.
+    const fl = 0.85 + 0.15 * Math.sin(t * 23) + 0.1 * Math.sin(t * 37);
+    flame(g, tip[0], tip[1] + 0.3, (big ? 2.6 : 2.0) * fl, (big ? 4.5 : 3.6) * fl);
+    // Burning drips falling from the wick and catching on the ground.
+    if (anim === 'light') {
+      fx.drops = fx.drops || [];
+      if (!fx.next || t > fx.next) { fx.drops.push({ x: tip[0], y: tip[1], vy: 0, born: t, landed: null }); fx.next = t + 0.22 + Math.random() * 0.15; }
+      fx.drops = fx.drops.filter(d => t - d.born < 2.6);
+      for (const d of fx.drops) {
+        const age = t - d.born;
+        if (d.landed === null) {
+          const y = d.y + 30 * age * age;
+          if (y >= -0.2) d.landed = age; else { flame(g, d.x, y, 0.9, 1.6); continue; }
+        }
+        // On the ground: the drip stays where it fell while the walker moves on (drawn in walker space here).
+        const since = age - d.landed, life = 1 - since / 2.2;
+        if (life > 0) flame(g, d.x - since * fx.speed, -0.2, 1.6 * life + 0.5, 3.5 * life + 0.6);
+      }
+    }
+  }
+
+  /** A hand tool: rake (tines), flapper (rubber flap) or broom (bristles), on a wooden handle. */
+  function drawTool(g, st, tool, L, stroke, fillShape) {
+    const big = st === STYLES.bold;
+    stroke([L.butt, L.head], '#8a6a44', big ? 1.2 : 0.8);
+    const [x, y] = L.head, u = L.u || [0.6, 0.8], n = [-u[1], u[0]];
+    if (tool === 'rake') {
+      stroke([[x - n[0] * 2, y - n[1] * 2], [x + n[0] * 2, y + n[1] * 2]], '#5a5a5a', big ? 1.4 : 0.9);
+      for (let k = -2; k <= 2; k++) stroke([[x + n[0] * k * 0.9, y + n[1] * k * 0.9], [x + n[0] * k * 0.9 + u[0] * 1.4, y + n[1] * k * 0.9 + u[1] * 1.4]], '#5a5a5a', 0.5);
+    } else if (tool === 'flapper') {
+      fillShape(() => { g.moveTo(x - n[0] * 1.8, y - n[1] * 1.8); g.lineTo(x + n[0] * 1.8, y + n[1] * 1.8); g.lineTo(x + n[0] * 1.6 + u[0] * 3.2, y + n[1] * 1.6 + u[1] * 3.2); g.lineTo(x - n[0] * 1.6 + u[0] * 3.2, y - n[1] * 1.6 + u[1] * 3.2); g.closePath(); }, '#2e2b28');
+    } else {
+      fillShape(() => { g.moveTo(x - n[0] * 1.4, y - n[1] * 1.4); g.lineTo(x + n[0] * 1.4, y + n[1] * 1.4); g.lineTo(x + n[0] * 2 + u[0] * 2.6, y + n[1] * 2 + u[1] * 2.6); g.lineTo(x - n[0] * 2 + u[0] * 2.6, y - n[1] * 2 + u[1] * 2.6); g.closePath(); }, '#c9a85a');
+    }
+  }
+
+  /** The back can's slide pump held in both hands, a hose back to the can, and a hard jet down at the flame's base. */
+  function drawPump(g, st, hf, hb, shoulder, p, t, stroke, fillShape) {
+    const big = st === STYLES.bold;
+    // Pump barrel from the back hand forward through the front hand to the nozzle.
+    const dir = [hf[0] - hb[0], hf[1] - hb[1]], L = Math.hypot(dir[0], dir[1]) || 1, u = [dir[0] / L, dir[1] / L];
+    const nozzle = [hf[0] + u[0] * 2.2, hf[1] + u[1] * 2.2];
+    stroke([[hb[0] - u[0] * 1.5, hb[1] - u[1] * 1.5], nozzle], '#9aa2a8', big ? 1.6 : 1.0);
+    stroke([[hb[0] - u[0] * 1.5, hb[1] - u[1] * 1.5], [shoulder[0] - 5, shoulder[1] + 8], [shoulder[0] - 4, shoulder[1] + 9]], '#2c2c2c', 0.6); // hose
+    // The jet: straight and hard, aimed at the flame's base on the ground ahead.
+    const target = [nozzle[0] + 7, -0.3];
+    g.strokeStyle = 'rgba(220,240,255,0.85)'; g.lineWidth = big ? 1.1 : 0.7;
+    g.beginPath(); g.moveTo(nozzle[0], nozzle[1]); g.lineTo(target[0], target[1]); g.stroke();
+    for (let s = 0; s < 5; s++) {
+      const k = ((s / 5) + t * 4) % 1;
+      g.fillStyle = 'rgba(235,248,255,0.9)'; g.beginPath(); g.arc(nozzle[0] + (target[0] - nozzle[0]) * k, nozzle[1] + (target[1] - nozzle[1]) * k, 0.45, 0, Math.PI * 2); g.fill();
+    }
+    // Small flames being knocked down where the water lands, with steam.
+    const k = 0.6 + 0.4 * Math.sin(t * 3);
+    flame(g, target[0] + 1.5, -0.2, 1.4 * k, 2.6 * k);
+    for (let s = 0; s < 4; s++) {
+      const a = (t * 0.8 + s * 0.25) % 1;
+      g.fillStyle = `rgba(230,230,230,${0.35 * (1 - a)})`; g.beginPath(); g.arc(target[0] + s * 0.8, -0.5 - a * 9, 1 + a * 2.5, 0, Math.PI * 2); g.fill();
+    }
+  }
+
+  function flame(g, x, y, w, h) {
+    const grad = g.createRadialGradient(x, y - h * 0.3, 0.1, x, y - h * 0.4, h * 0.8);
+    grad.addColorStop(0, 'rgba(255,245,190,1)'); grad.addColorStop(0.45, 'rgba(255,160,50,0.95)'); grad.addColorStop(1, 'rgba(255,70,0,0)');
+    g.fillStyle = grad;
+    g.beginPath(); g.moveTo(x, y - h); g.quadraticCurveTo(x + w, y - h * 0.35, x, y); g.quadraticCurveTo(x - w, y - h * 0.35, x, y - h); g.fill();
+  }
+
+  window.CrewArt = { STYLES, drawPerson, flame };
+})();
+</script>
+<script>(()=>{var Ke=0;var Ze=()=>Ke;var me={x:-.3827,y:.9239,tan:1.38};function Ue(e,t){switch(Ke){case 1:return[-t,e];case 2:return[-e,-t];case 3:return[t,-e];default:return[e,t]}}var Mn=32/15,Qe=16/15,Se=2.5,te=e=>{let t=Math.hypot(e[0],e[1],e[2])||1;return[e[0]/t,e[1]/t,e[2]/t]},re=(e,t)=>[e[0]-t[0],e[1]-t[1],e[2]-t[2]],oe=(e,t)=>[e[0]+t[0],e[1]+t[1],e[2]+t[2]],S=(e,t)=>[e[0]*t,e[1]*t,e[2]*t],ce=(e,t)=>e[0]*t[0]+e[1]*t[1]+e[2]*t[2],qe=(e,t)=>[e[1]*t[2]-e[2]*t[1],e[2]*t[0]-e[0]*t[2],e[0]*t[1]-e[1]*t[0]],Ie=te([1,1,2*Qe/Se]),we=te([me.x,me.y,me.tan]),$e=we,ze=0;function en(){let e=Ze();if(e!==ze){ze=e;let[t,s]=Ue(we[0],we[1]);$e=[t,s,we[2]]}return $e}var Xe=e=>[(e[0]-e[1])*Mn,(e[0]+e[1])*Qe-e[2]*Se];function Q(e=[0,0,0],t=0,s=null,a=0){let n=Math.cos(t),r=Math.sin(t),o=Math.cos(a),c=Math.sin(a),l=(u=>{let i=u[0]*o+u[2]*c,g=-u[0]*c+u[2]*o,w=[e[0]+i*n-u[1]*r,e[1]+i*r+u[1]*n,e[2]+g];return s?s(w):w});return l.sub=(u,i=0,g=0)=>Q(u,i,l,g),l}var ne=class{items=[];part=0;inPart=!1;group(t){return this.solid(t)}solid(t){let s=this.inPart;s||(this.part++,this.inPart=!0);try{return t()}finally{this.inPart=s}}face(t,s,a={}){let n=[0,0,0];for(let c=0;c<t.length;c++){let l=t[c],u=t[(c+1)%t.length];n[0]+=(l[1]-u[1])*(l[2]+u[2]),n[1]+=(l[2]-u[2])*(l[0]+u[0]),n[2]+=(l[0]-u[0])*(l[1]+u[1])}n=te(n);let r=S(t.reduce((c,l)=>oe(c,l),[0,0,0]),1/t.length);a.center&&ce(n,re(r,a.center))<0&&(n=S(n,-1)),this.inPart||this.part++;let o=a.vn;return o&&a.center&&ce(o[0],re(t[0],a.center))<0&&(o=o.map(c=>S(c,-1))),this.items.push({kind:"face",pts:t,vn:o,color:s,n,c:r,two:!a.center,glow:a.glow,alpha:a.alpha??1,line:a.line,shadow:a.shadow!==!1,bias:a.bias??0,width:0,part:this.part,s:a.sortAt}),this}line(t,s,a,n=1,r={}){return this.items.push({kind:"line",pts:[t,s],color:a,width:n,n:[0,0,1],c:S(oe(t,s),.5),two:!0,shadow:r.shadow!==!1,bias:r.bias??0,alpha:r.alpha??1,part:++this.part}),this}box(t,s,a,n,r,o,c,l,u={}){return this.solid(()=>this.boxFaces(t,s,a,n,r,o,c,l,u))}boxFaces(t,s,a,n,r,o,c,l,u){let i=(w,M,V)=>t([w,M,V]),g={...u,center:t([(s+a)/2,(n+r)/2,(o+c)/2])};return this.face([i(s,n,c),i(a,n,c),i(a,r,c),i(s,r,c)],u.top??l,g),u.noBottom||this.face([i(s,n,o),i(a,n,o),i(a,r,o),i(s,r,o)],l,g),this.face([i(s,n,o),i(a,n,o),i(a,n,c),i(s,n,c)],u.side??l,g),this.face([i(s,r,o),i(a,r,o),i(a,r,c),i(s,r,c)],u.side??l,g),this.face([i(s,n,o),i(s,r,o),i(s,r,c),i(s,n,c)],u.end??l,g),this.face([i(a,n,o),i(a,r,o),i(a,r,c),i(a,n,c)],u.front??l,g),this}roundBox(t,s,a,n,r,o,c,l,u={}){return this.solid(()=>{let i=u.seg??3,g=(a-s)/2,w=(r-n)/2,M=Math.min(u.r??.6,g*.9,w*.9),V=Math.min(u.rt??.5,(c-o)*.45,M*2+.3),I=(s+a)/2,y=(n+r)/2,P=[],N=[[a-M,n+M,-Math.PI/2],[a-M,r-M,0],[s+M,r-M,Math.PI/2],[s+M,n+M,Math.PI]];for(let[C,W,D]of N)for(let K=0;K<=i;K++){let j=D+K/i*(Math.PI/2);P.push({x:C,y:W,nx:Math.cos(j),ny:Math.sin(j)})}let A=P.length,O=t([0,0,0]),B=C=>te(re(t(C),O)),F=[{z:o,inset:0,up:0}],G=2;for(let C=0;C<=G;C++){let W=C/G*(Math.PI/2);F.push({z:c-V+Math.sin(W)*V,inset:V-Math.cos(W)*V,up:Math.sin(W)})}let _=(C,W)=>{let D=Math.max(.02,M-W.inset);return t([C.x+C.nx*D,C.y+C.ny*D,W.z])},$=(C,W)=>{let D=Math.sqrt(1-W.up*W.up);return B([C.nx*D,C.ny*D,W.up])},Y={...u,center:t([I,y,(o+c)/2])};for(let C=0;C+1<F.length;C++){let W=F[C],D=F[C+1],K=C===F.length-2&&u.top?u.top:l;for(let j=0;j<A;j++){let Z=P[j],z=P[(j+1)%A];Math.hypot(_(Z,W)[0]-_(z,W)[0],_(Z,W)[1]-_(z,W)[1])<1e-4&&Math.hypot(_(Z,D)[0]-_(z,D)[0],_(Z,D)[1]-_(z,D)[1])<1e-4||this.face([_(Z,W),_(z,W),_(z,D),_(Z,D)],K,{...Y,vn:[$(Z,W),$(z,W),$(z,D),$(Z,D)]})}}let U=F[F.length-1];return this.face(P.map(C=>_(C,U)),u.top??l,Y),u.noBottom||this.face(P.map(C=>_(C,F[0])),l,Y),this})}cabin(t,s,a,n,r,o,c,l,u,i,g,w){return this.solid(()=>this.cabinFaces(t,s,a,n,r,o,c,l,u,i,g,w))}cabinFaces(t,s,a,n,r,o,c,l,u,i,g,w){let M=s+l,V=a-u,I=n+i,y=r-i,P={center:t([(s+a)/2,(n+r)/2,(o+c)/2])},N=Math.min(.7,(a-s)*.2,(r-n)*.2),A=Math.min(N*.8,(V-M)*.2,(y-I)*.2);if(N>.15&&A>.1){let G=(U,C,W,D,K,j)=>{let Z=[],z=[[C-K,W+K,-Math.PI/2],[C-K,D-K,0],[U+K,D-K,Math.PI/2],[U+K,W+K,Math.PI]];for(let[ee,ye,ie]of z)for(let le=0;le<=2;le++){let ue=ie+le/2*(Math.PI/2);Z.push(t([ee+Math.cos(ue)*K,ye+Math.sin(ue)*K,j]))}return Z},_=G(s,a,n,r,N,o),$=G(M,V,I,y,A,c),Y=_.length;for(let U=0;U<Y;U++){let C=(U+1)%Y,W=U%3!==2;this.face([_[U],_[C],$[C],$[U]],W?g:w,P)}return this.face($,g,P),this}let O=(F,G)=>t([F,G,o]),B=(F,G)=>t([F,G,c]);return this.face([B(M,I),B(V,I),B(V,y),B(M,y)],g,P),this.face([O(a,n),O(a,r),B(V,y),B(V,I)],w,P),this.face([O(s,n),O(s,r),B(M,y),B(M,I)],w,P),this.face([O(s,n),O(a,n),B(V,I),B(M,I)],w,P),this.face([O(s,r),O(a,r),B(V,y),B(M,y)],w,P),this}cyl(t,s,a,n,r,o,c=12,l={}){return this.solid(()=>this.cylFaces(t,s,a,n,r,o,c,l))}cylFaces(t,s,a,n,r,o,c,l){let u=te(re(a,s)),i=Math.abs(u[2])<.9?[0,0,1]:[1,0,0],g=te(qe(u,i)),w=qe(u,g),M=(O,B)=>Array.from({length:c},(F,G)=>{let _=G/c*Math.PI*2;return t(oe(O,oe(S(g,Math.cos(_)*B),S(w,Math.sin(_)*B))))}),V=M(s,n),I=M(a,r),y={...l,center:t(S(oe(s,a),.5))},P=t([0,0,0]),N=(n-r)/(Math.hypot(...re(a,s))||1),A=Array.from({length:c},(O,B)=>{let F=B/c*Math.PI*2;return te(re(t(oe(oe(S(g,Math.cos(F)),S(w,Math.sin(F))),S(u,N))),P))});for(let O=0;O<c;O++){let B=(O+1)%c;this.face(r>.001?[V[O],V[B],I[B],I[O]]:[V[O],V[B],I[0]],l.stripe&&O%2?l.stripe:o,{...y,vn:r>.001?[A[O],A[B],A[B],A[O]]:[A[O],A[B],te(oe(A[O],A[B]))]})}return l.caps!==!1&&(n>.001&&this.face(V,l.cap??o,y),r>.001&&this.face(I,l.cap??o,y)),this}blob(t,s,a,n,r,o,c={}){return this.solid(()=>this.blobFaces(t,s,a,n,r,o,c))}blobFaces(t,s,a,n,r,o,c){let l=c.nu??10,u=c.nv??6,i=t(s),g=(V,I)=>{let y=V/l*Math.PI*2,P=I/u*Math.PI-Math.PI/2;return t([s[0]+Math.cos(P)*Math.cos(y)*a,s[1]+Math.cos(P)*Math.sin(y)*n,s[2]+Math.sin(P)*r])},w=t([0,0,0]),M=(V,I)=>{let y=V/l*Math.PI*2,P=I/u*Math.PI-Math.PI/2;return te(re(t([Math.cos(P)*Math.cos(y)/a,Math.cos(P)*Math.sin(y)/n,Math.sin(P)/r]),w))};for(let V=0;V<u;V++)for(let I=0;I<l;I++)this.face([g(I,V),g(I+1,V),g(I+1,V+1),g(I,V+1)],c.paint&&c.paint(I,V)||o,{...c,center:i,vn:[M(I,V),M(I+1,V),M(I+1,V+1),M(I,V+1)]});return this}bounds(){let t=1/0,s=1/0,a=-1/0,n=-1/0,r=o=>{let c=Xe(o);t=Math.min(t,c[0]),a=Math.max(a,c[0]),s=Math.min(s,c[1]),n=Math.max(n,c[1])};for(let o of this.items)for(let c of o.pts)r(c),r(pe(c));return{x0:t,y0:s,x1:a,y1:n}}draw(t,s,a,n,r={}){let o=u=>{let i=Xe(u);return[s+i[0]*n,a+i[1]*n]};if(r.shadows!==!1){let u=xn(t.canvas),i=u.getContext("2d");i.setTransform(t.getTransform()),i.clearRect(-1e4,-1e4,2e4,2e4),i.fillStyle="#000",i.strokeStyle="#000";for(let g of this.items)if(g.shadow)if(g.kind==="face")i.beginPath(),g.pts.forEach((w,M)=>{let V=o(pe(w));M?i.lineTo(V[0],V[1]):i.moveTo(V[0],V[1])}),i.closePath(),i.fill();else{let w=o(pe(g.pts[0])),M=o(pe(g.pts[1]));i.lineWidth=Math.max(1,g.width*n*.8),i.beginPath(),i.moveTo(w[0],w[1]),i.lineTo(M[0],M[1]),i.stroke()}t.save(),t.setTransform(1,0,0,1,0,0),t.globalAlpha=r.shadowAlpha??.28,t.drawImage(u,0,0),t.restore()}let c=this.items.filter(u=>u.kind!=="face"||u.two||ce(u.n,Ie)>-1e-6),l=u=>ce(u.s??u.c,Ie)+u.bias;if(c.sort((u,i)=>l(u)-l(i)),r.outline){let u=new Map;for(let w of c){let M=u.get(w.part);M||u.set(w.part,M=[]),M.push(w)}let i=[...u.values()].sort((w,M)=>w.reduce((V,I)=>V+l(I),0)/w.length-M.reduce((V,I)=>V+l(I),0)/M.length),g=Math.max(1,(r.outlineWidth??.6)*n);for(let w of i){t.globalAlpha=1,t.strokeStyle=r.outline,t.fillStyle=r.outline,t.lineJoin="round",t.lineCap="round";for(let M of w)t.beginPath(),M.pts.forEach((V,I)=>{let y=o(V);I?t.lineTo(y[0],y[1]):t.moveTo(y[0],y[1])}),M.kind==="face"?(t.closePath(),t.fill(),t.lineWidth=g*2):t.lineWidth=Math.max(.6,M.width*n)+g*2,t.stroke();this.paint(t,w,o,n,void 0)}t.globalAlpha=1;return}this.paint(t,c,o,n,r.outline)}paint(t,s,a,n,r){for(let o of s){if(t.globalAlpha=o.alpha,o.kind==="line"){let u=a(o.pts[0]),i=a(o.pts[1]);t.strokeStyle=o.color,t.lineWidth=Math.max(.6,o.width*n),t.lineCap="round",t.beginPath(),t.moveTo(u[0],u[1]),t.lineTo(i[0],i[1]),t.stroke();continue}let c=o.two&&ce(o.n,Ie)<0?S(o.n,-1):o.n,l=o.glow?1:Ye(c);t.fillStyle=o.vn&&!o.glow?this.smoothFill(t,o,a)??ge(o.color,l):ge(o.color,l),t.beginPath(),o.pts.forEach((u,i)=>{let g=a(u);i?t.lineTo(g[0],g[1]):t.moveTo(g[0],g[1])}),t.closePath(),t.fill(),t.strokeStyle=o.line??r??t.fillStyle,t.lineWidth=o.line?Math.max(.5,.6*n):.6,t.lineJoin="round",t.stroke()}t.globalAlpha=1}smoothFill(t,s,a){let n=s.pts.map(a),r=s.vn.map(Ye),o=0,c=0,l=1,u=2,i=n.length;for(let j=0;j<i;j++)for(let Z=j+1;Z<i;Z++)for(let z=Z+1;z<i;z++){let ee=Math.abs((n[Z][0]-n[j][0])*(n[z][1]-n[j][1])-(n[z][0]-n[j][0])*(n[Z][1]-n[j][1]));ee>o&&(o=ee,c=j,l=Z,u=z)}if(o<.001)return null;let[g,w]=n[c],[M,V]=n[l],[I,y]=n[u],P=r[c],N=r[l],A=r[u],O=(M-g)*(y-w)-(I-g)*(V-w),B=((N-P)*(y-w)-(A-P)*(V-w))/O,F=((M-g)*(A-P)-(I-g)*(N-P))/O,G=B*B+F*F,_=1/0,$=-1/0;for(let j of r)_=Math.min(_,j),$=Math.max($,j);if(G<1e-9||$-_<.01)return null;let Y=j=>{let Z=(j-P)/G;return[g+B*Z,w+F*Z]},[U,C]=Y(_),[W,D]=Y($),K=t.createLinearGradient(U,C,W,D);return K.addColorStop(0,ge(s.color,_)),K.addColorStop(1,ge(s.color,$)),K}};function Ye(e){return .58+.5*Math.max(0,ce(e,en()))-.08*Math.max(0,-e[2])}var pe=e=>{let t=en();return[e[0]-t[0]/t[2]*e[2],e[1]-t[1]/t[2]*e[2],0]};function xn(e){let t=e;return(!t._shadow||t._shadow.width!==e.width||t._shadow.height!==e.height)&&(t._shadow=document.createElement("canvas"),t._shadow.width=e.width,t._shadow.height=e.height),t._shadow}var Je=new Map;function ge(e,t){let s=Je.get(e);if(!s){let n=e.replace("#",""),r=/rgba?\(([^)]+)\)/.exec(e);s=r?r[1].split(",").slice(0,3).map(o=>parseFloat(o)):n.length===3?[0,1,2].map(o=>parseInt(n[o]+n[o],16)):[0,2,4].map(o=>parseInt(n.slice(o,o+2),16)),s.some(o=>!Number.isFinite(o))&&(s=[128,128,128]),Je.set(e,s)}let a=n=>Math.max(0,Math.min(255,Math.round(n*t)));return`rgb(${a(s[0])},${a(s[1])},${a(s[2])})`}var Pe=1.5,Te=1.45,Be=1.12,Re=1.05,Ce=.28,Le=.6,yn=1.75;function on(e,t=.38){let s=n=>({swing:.42*Math.sin(n),bend:.1+.75*Math.max(0,Math.cos(n))**1.5}),a=n=>({swing:-t*Math.sin(n),bend:.3+.35*Math.max(0,-Math.sin(n))});return{legs:[s(e),s(e+Math.PI)],arms:[a(e),a(e+Math.PI)]}}var an={legs:[{swing:.03,bend:.06},{swing:-.03,bend:.06}],arms:[{swing:.05,bend:.25},{swing:.05,bend:.25}]};function nn(e,t,s=Be,a=Re,n=-1){let r=t[0]-e[0],o=t[1]-e[1],c=Math.hypot(r,o),l=s+a-.02;c>l&&(r*=l/c,o*=l/c,c=l),c=Math.max(c,Math.abs(s-a)+.05);let u=Math.atan2(r,-o),i=Math.acos(Math.max(-1,Math.min(1,(s*s+c*c-a*a)/(2*s*c)))),g=u+n*i;return{elbow:[e[0]+Math.sin(g)*s,e[1]-Math.cos(g)*s],hand:[e[0]+r,e[1]+o]}}function Ae(e,t,s,a){let n=s.bold?1.18:1,r=s.bold?.27:.22,o=a.legs.map((y,P)=>{let N=a.feet?.[P];if(N&&a.hipZ!==void 0){let F=nn([0,0],[N[0],N[2]-a.hipZ],Pe,Te,1);return{knee:F.elbow,ankle:F.hand}}let A=[Math.sin(y.swing)*Pe,-Math.cos(y.swing)*Pe],O=y.swing-y.bend,B=[A[0]+Math.sin(O)*Te,A[1]-Math.cos(O)*Te];return{knee:A,ankle:B}}),c=Math.min(...o.map(y=>y.ankle[1])),l=a.hipZ??.18-c,u=t.sub([0,0,0]);e.group(()=>{o.forEach((y,P)=>{let N=P?-Ce:Ce,A=P?tn(s.pants,.9):s.pants,O=[0,N,l],B=[y.knee[0],N,l+y.knee[1]],F=[y.ankle[0],N,l+y.ankle[1]];e.cyl(u,O,B,r*1.25,r*1.05,A,8,{caps:!1}),e.blob(u,B,r*1.05,r*1.05,r*1.05,A,{nu:8,nv:4}),e.cyl(u,B,F,r*1.05,r*.85,A,8,{caps:!1}),e.blob(u,[F[0]+.28,N,Math.max(.17,F[2]-.05)],.46*n,.2*n,.17,s.boots,{nu:8,nv:4})}),e.blob(u,[0,0,l+.05],.4,Ce+.27,.42,s.pants,{nu:10,nv:5})});let i=u.sub([0,0,l],0,a.lean??0),g=yn-.12,w=.43*(s.bold?1.15:1),M=[.05,0,g+.5+w];e.group(()=>{if(e.blob(i,[0,0,.92],.38*n,(Le-.02)*n,1,s.shirt,{nu:12,nv:6}),e.cyl(i,[0,0,g],[.04,0,g+.55],.17,.16,s.skin,8,{caps:!1}),e.blob(i,M,w*.95,w*.9,w,s.skin,{nu:10,nv:6}),s.hat?(e.blob(i,[M[0]-.02,0,M[2]+w*.42],w*1.02,w*.98,w*.68,s.hat,{nu:12,nv:5}),e.cyl(i,[M[0]+.08,0,M[2]+w*.3],[M[0]+.08,0,M[2]+w*.38],w*1.3,w*1.28,s.hat,16)):s.hair&&e.blob(i,[M[0]-.08,0,M[2]+w*.3],w*1.02,w*.98,w*.75,s.hair,{nu:10,nv:5}),s.bold)for(let y of[-1,1])e.blob(i,[M[0]+w*.82,y*w*.38,M[2]+.05],.07,.07,.09,"#1e1810",{nu:5,nv:3,bias:.3})});let V=[];a.arms.forEach((y,P)=>{let N=(P?-Le:Le)*n,A=P?s.sleeve??tn(s.shirt,.88):s.shirt,O=[0,g],B,F,G=a.hands?.[P];if(G){let C=a.lean??0,W=G[0],D=G[2]-l,K=W*Math.cos(C)-D*Math.sin(C),j=W*Math.sin(C)+D*Math.cos(C);({elbow:B,hand:F}=nn(O,[K,j]))}else{B=[Math.sin(y.swing)*Be,g-Math.cos(y.swing)*Be];let C=y.swing+y.bend;F=[B[0]+Math.sin(C)*Re,B[1]-Math.cos(C)*Re]}let _=G?G[1]*.6+N*.4:N,$=[0,N,O[1]],Y=[B[0],(N+_)/2,B[1]],U=[F[0],_,F[1]];e.group(()=>{e.blob(i,$,r*1.15*n,r*1.15*n,r*1.15*n,A,{nu:8,nv:4}),e.cyl(i,$,Y,r*1.05*n,r*.95*n,A,8,{caps:!1}),e.blob(i,Y,r*.95*n,r*.95*n,r*.95*n,A,{nu:8,nv:4}),e.cyl(i,Y,U,r*.9*n,r*.75*n,A,8,{caps:!1}),e.blob(i,U,.17*n*(s.bold?1.2:1),.15*n,.17*n*(s.bold?1.2:1),s.skin,{nu:6,nv:4})}),V.push(i(U))});let I=y=>y;return{hands:[I(V[0]),I(V[1])],back:i([-.5,0,1.05]),head:i([M[0],0,M[2]+w]),lift:l}}function tn(e,t){let s=e.replace("#","");return"#"+[0,2,4].map(n=>Math.max(0,Math.min(255,Math.round(parseInt(s.slice(n,n+2),16)*t)))).map(n=>n.toString(16).padStart(2,"0")).join("")}var R={wire:"#2b2d30",tire:"#2a2a2a",rim:"#8c8c8c",glass:"#3a4a58",seat:"#2e2e2e",tank:"#e9e6dc",hoseRed:"#c23a2a",amber:"#ffb52e",yellow:"#e6c23a",skin:"#dcb08a",hatWhite:"#f2efe4",hatRed:"#d84a2a",light:"#fff4c0",tail:"#b0281e",chrome:"#c9ccce",dark:"#2c2c2c"},se={utv:["#a3302a","#3d5a2e","#c9b48a","#2f4f7a","#262626","#d0661c","#e8e6de","#6b6f3a"],atv:["#3d5a2e","#a3302a","#2f4f7a","#262626","#c9b48a","#d0661c","#7a6a4a"],pickup:["#e9e9e4","#a3302a","#8f9396","#262626","#2f4f7a","#c9b48a","#3d5a2e","#6e2a2a"]},rn=["#e8e8e4","#e8e8e4","#b9bcbf","#b9bcbf","#6c7073","#262626","#262626","#2c3f63","#8e2424","#5c1f22","#3f5a42","#c8b89a","#7f9fb8","#d8d0b8"];function be(e,t,s,a,n,r={}){e.box(t,s-.6,s+.6,a-.7,a+.7,n,n+1.9,r.shirt??R.yellow),e.blob(t,[s+.1,a,n+2.35],.48,.48,.5,R.skin,{nu:8,nv:4}),r.hat!==null&&e.blob(t,[s+.1,a,n+2.7],.62,.62,.3,r.hat??R.hatWhite,{nu:8,nv:4})}function X(e,t,s,a,n,r,o,c=R.tire){e.cyl(t,[s,a-o/2,n],[s,a+o/2,n],r,r,c,12,{cap:R.rim,sortAt:t([s,a+Math.sign(a)*(o/2+r),n])})}function q(e,t,s,a,n,r,o,c){for(let l of[-1,1]){let u=l*a,i=l*(a-o);e.face([t([s,u,n]),t([s,i,n]),t([s,i,r]),t([s,u,r])],c,{glow:!0,shadow:!1,bias:.5})}}function Me(e,t,s,a={}){let n=Q(t,s,null,a.pitch??0),r=a.color??se.utv[0];for(let c of[3.4,-3.3])for(let l of[-2.1,2.1])X(e,n,c,l,1.15,1.15,.9);e.box(n,-4.9,4.9,-2,2,.9,1.9,"#333333"),e.box(n,2.4,5,-2.1,2.1,1.6,3.2,r,{top:r}),e.box(n,-.6,2.4,-2.1,2.1,1.6,2.4,r),e.box(n,0,1.4,-1.8,1.8,2.4,3,R.seat),e.box(n,-.4,0,-1.8,1.8,2.4,4.4,R.seat),a.crew&&(be(e,n,.55,-.9,3,{hat:R.hatRed}),be(e,n,.55,.9,3));let o="#2c2c2c";for(let c of[-2,2])e.line(n([-.6,c,2.4]),n([-.6,c,6.3]),o,.35,{bias:4}),e.line(n([2.5,c,3]),n([1.9,c,6.3]),o,.35,{bias:4});e.box(n,-.9,2.2,-2.15,2.15,6.3,6.5,"#2a2a2a",{bias:6}),e.box(n,-4.9,-.6,-2.1,2.1,1.9,2.9,r),e.box(n,-4.5,-1.5,-1.6,1.6,2.9,5,R.tank,{top:"#f3f1ea"}),e.cyl(n,[-4,0,5],[-4,0,5.3],.45,.45,"#333",8),e.cyl(n,[-1,-1.3,3.9],[-1,1.3,3.9],.95,.95,R.hoseRed,12,{stripe:"#9e2c20",cap:"#5a5a5a"}),e.box(n,-1.4,-.7,-1.8,-1.1,2.9,3.6,"#4a4a4a"),q(e,n,5,1.6,2.6,2.9,.7,R.light)}function Oe(e,t,s,a={}){let n=Q(t,s,null,a.pitch??0),r=a.color??se.atv[0];for(let o of[2.1,-2])for(let c of[-1.55,1.55])X(e,n,o,c,1,1,.85);e.box(n,-2.9,2.9,-1.1,1.1,1,2,"#2f2f2f"),e.box(n,1.2,3.1,-1.9,1.9,2,2.7,r),e.box(n,-2.7,-.9,-1.9,1.9,2,2.6,r),e.box(n,-.9,1.2,-.8,.8,1.8,3.1,r),e.box(n,-1.4,.6,-.6,.6,3,3.5,R.seat),e.line(n([1.6,-1.3,3.9]),n([1.6,1.3,3.9]),"#222",.25),e.line(n([1.3,0,3]),n([1.6,0,3.9]),"#222",.25),e.line(n([3.1,-1.8,2.8]),n([3.1,1.8,2.8]),"#222",.18),e.box(n,-3,-1.3,-1.4,1.4,2.6,2.75,"#222"),e.box(n,-2.9,-1.4,-1.1,1.1,2.75,4.2,"#d8cf3a",{top:"#e5dc4a"}),e.box(n,-1.7,-1.4,-1,-.4,2.75,3.2,"#222"),e.cyl(n,[-2.6,1.2,3.3],[-2.6,1.2,3.7],.5,.5,"#222",8),a.crew&&be(e,n,-.3,0,3.4)}function _e(e,t,s,a={}){let n=Q(t,s,null,a.pitch??0),r=a.color??se.pickup[0];sn(e,n,r,!0),e.box(n,-9,-3.6,-2.4,2.4,3,6.4,R.tank,{top:"#f3f1ea"});for(let o of[-7.6,-5.1])e.box(n,o,o+.25,-2.45,2.45,3,6.45,"#b9b4a6");e.cyl(n,[-6.3,0,6.4],[-6.3,0,6.8],.7,.7,"#333",8),e.cyl(n,[-2,-2,4.6],[-2,2,4.6],1.2,1.2,R.hoseRed,12,{stripe:"#9e2c20",cap:"#5a5a5a"}),e.box(n,-3.4,-2.2,.6,2.3,3,3.9,"#454545"),a.crew&&be(e,n,2.6,-1.2,3.6,{hat:R.hatRed})}function sn(e,t,s,a){for(let n of[6,-5.2])for(let r of[-2.75,2.75])X(e,t,n,r,1.45,1.45,1);e.box(t,-9.4,9.3,-2.9,2.9,1.3,3,s),e.roundBox(t,5,9.3,-2.9,2.9,3,4.4,s,{r:.8,rt:.5,noBottom:!0}),e.box(t,.6,5,-2.9,2.9,3,4.6,s),e.cabin(t,.6,5,-2.9,2.9,4.6,6.6,.1,.9,.25,s,R.glass),a&&e.box(t,1.6,2.6,-2.2,2.2,6.6,7,R.amber,{glow:!0}),e.box(t,-9.4,.5,-2.9,-2.5,3,4.4,s),e.box(t,-9.4,.5,2.5,2.9,3,4.4,s),e.box(t,-9.4,-9,-2.5,2.5,3,4.4,s),e.box(t,9.25,9.35,-2.5,2.5,1.6,2.4,"#333"),q(e,t,9.36,2.6,3.2,3.8,.8,R.light),q(e,t,-9.41,2.8,3.3,4.2,.4,R.tail)}function Fe(e,t,s,a={}){let n=Q(t,s),r=a.color??"#b8322a";for(let o of[11.2,-5,-8.6])for(let c of[-3.4,3.4])X(e,n,o,c,1.8,1.8,1.2);e.box(n,-13,15.5,-1.8,1.8,1.8,3.2,"#2c2c2c"),e.roundBox(n,12,15.8,-3.6,3.6,2.8,6,r,{r:.9,rt:.8}),e.box(n,8,12,-3.9,3.9,2.8,6.4,r),e.cabin(n,8,12,-3.9,3.9,6.4,10.2,0,.5,.1,r,R.glass),e.box(n,9.2,10.6,-2.6,2.6,10.2,10.6,"#d33",{glow:!0}),e.cyl(n,[-12.8,0,6.6],[7.4,0,6.6],3.9,3.9,a.tank??"#d9d6cf",16,{cap:"#c8c5be"});for(let o of[-8,-2,4])e.cyl(n,[o,0,6.6],[o+.25,0,6.6],4,4,"#9e9a92",16,{caps:!1});if(e.box(n,-13.6,-12.6,-3,3,2.6,4.4,"#555"),e.cyl(n,[-13.4,-2.4,3.2],[-15.4,-2.4,3.2],.4,.4,"#666",8),a.dropTank){let o=Q(t,s).sub([-21,10,0]);e.cyl(o,[0,0,0],[0,0,2.6],5.2,5.2,"#2f6fae",16,{cap:"#5c9fd6"}),e.face(Array.from({length:16},(l,u)=>{let i=u/16*Math.PI*2;return o([Math.cos(i)*4.9,Math.sin(i)*4.9,2.4])}),"#3d86c4",{glow:!0,shadow:!1,bias:1});let c=n([-14.5,-2.4,3]);for(let l=1;l<=8;l++){let u=l/8,i=o([-6+6*u*.2,-10+10*u*.9,2.6*u*u+.3]);e.line(c,i,"#2f2f2f",.4),c=i}}}function vn(e,t,s,a={}){let n=Q(t,s,null,a.pitch??0),r=a.color??"#c41f19",o="#efeee8";for(let i of[10.5,-7.2,-10.4])for(let g of[-3.5,3.5])X(e,n,i,g,1.9,1.9,1.3);e.box(n,-15,15.5,-1.8,1.8,2,3.4,"#2c2c2c"),e.roundBox(n,8,16,-4,4,2.2,6.6,r,{r:.8,rt:.5}),e.cabin(n,8,16,-4,4,6.6,10.6,0,.5,.12,r,R.glass),e.box(n,-15.5,7.6,-4.1,4.1,2.2,9,r,{top:"#b51c16"});for(let i of[-4.13,4.13]){e.box(n,-15.5,16,i-.02,i+.02,4.4,4.9,o);for(let g=-14.5;g<7;g+=5.4)e.box(n,g,g+4.8,i-.03,i+.03,5.4,8.4,"#b51c16")}e.box(n,-15.4,-9,-3.6,3.6,9,9.7,"#d8c27a");for(let i of[-2.6,2.2])e.box(n,-14,6.5,i,i+.4,9,9.5,"#c9c9c9",{bias:2});for(let i=-13;i<6.5;i+=2)e.box(n,i,i+.3,-2.4,2.4,9.1,9.4,"#c9c9c9",{bias:2});e.box(n,6,7.6,-3.2,3.2,5,7,R.chrome);let c=a.lights,l="#ff3b2f",u="#7a1f1f";e.box(n,11,12.6,-3.2,-.15,10.6,11.3,c===0?l:c===1?"#ffffff":u,{glow:c!=null}),e.box(n,11,12.6,.15,3.2,10.6,11.3,c===1?l:c===0?"#ffffff":u,{glow:c!=null}),q(e,n,16.01,3,3,3.6,.8,R.light),q(e,n,-15.51,3.4,3.4,4.2,.5,R.tail)}function cn(e,t,s,a,n,r=0){let o=Q(s,a,null,r);switch(t){case"sedan":{for(let c of[5,-4.8])for(let l of[-2.75,2.75])X(e,o,c,l,1.05,1.05,.7);e.roundBox(o,-8,8,-2.9,2.9,.9,3.4,n,{r:1.1,rt:.6}),e.cabin(o,-3.6,3,-2.8,2.8,3.4,4.8,1.6,1.8,.35,n,R.glass),q(e,o,8.01,2.5,2.4,2.9,.9,R.light),q(e,o,-8.01,2.6,2.5,3.1,.7,R.tail);break}case"hatchback":{for(let c of[4.3,-4])for(let l of[-2.6,2.6])X(e,o,c,l,1,1,.7);e.roundBox(o,-7,7,-2.8,2.8,.9,3.4,n,{r:1,rt:.6}),e.cabin(o,-6.6,3,-2.7,2.7,3.4,5,.6,1.8,.35,n,R.glass),q(e,o,7.01,2.4,2.4,2.9,.8,R.light),q(e,o,-7.01,2.5,2.6,3.3,.5,R.tail);break}case"suv":{for(let c of[5.2,-5])for(let l of[-2.85,2.85])X(e,o,c,l,1.3,1.3,.85);e.roundBox(o,-8,8,-3,3,1.2,4,n,{r:.9,rt:.6}),e.cabin(o,-7.7,3.6,-2.95,2.95,4,6.2,.2,1.6,.3,n,R.glass),e.box(o,-6,2,-2.2,-1.9,6.2,6.4,"#333"),e.box(o,-6,2,1.9,2.2,6.2,6.4,"#333"),q(e,o,8.01,2.6,2.8,3.4,.9,R.light),q(e,o,-8.01,2.7,3,3.8,.5,R.tail);break}case"pickup":sn(e,o,n,!1);break;case"minivan":{for(let c of[5.6,-4.8])for(let l of[-2.85,2.85])X(e,o,c,l,1.1,1.1,.75);e.roundBox(o,-8.5,8.5,-3,3,.9,3.6,n,{r:1,rt:.6}),e.cabin(o,-8.3,5.6,-2.95,2.95,3.6,6,.3,2.4,.25,n,R.glass),q(e,o,8.51,2.6,2.6,3.1,.9,R.light),q(e,o,-8.51,2.7,2.8,4.6,.4,R.tail);break}case"boxTruck":{for(let c of[8,-7])for(let l of[-3.1,3.1])X(e,o,c,l,1.5,1.5,1);e.box(o,-12,12,-1.5,1.5,1.4,2.6,"#2c2c2c"),e.roundBox(o,7,12,-3.3,3.3,2,4.8,n,{r:.8,rt:.6}),e.cabin(o,7,11.5,-3.3,3.3,4.8,8.2,0,.6,.15,n,R.glass),e.roundBox(o,-12,6.6,-3.6,3.6,2.6,11.5,"#ecebe6",{top:"#f4f3ef",r:.3,rt:.3}),q(e,o,12.01,2.8,3,3.6,.8,R.light),q(e,o,-12.01,3.3,3,3.8,.4,R.tail);break}case"semi":{for(let c of[27.5,18,15])for(let l of[-3.3,3.3])X(e,o,c,l,1.7,1.7,1.1);for(let c of[-26,-29.5])for(let l of[-3.3,3.3])X(e,o,c,l,1.7,1.7,1.1);e.box(o,12,31,-1.6,1.6,1.6,3,"#2c2c2c"),e.roundBox(o,26.5,31,-3.6,3.6,2.4,6.6,n,{r:1,rt:.8}),e.roundBox(o,20.5,26.5,-3.9,3.9,2.4,7.4,n,{r:.6,rt:.2}),e.cabin(o,20.5,26.5,-3.9,3.9,7.4,10.6,0,.7,.2,n,R.glass),e.roundBox(o,17.5,20.5,-3.9,3.9,2.4,11.6,n,{r:.6,rt:.9});for(let c of[-2.6,2.6])e.cyl(o,[20.2,c,3],[20.2,c,13],.3,.3,R.chrome,6);e.roundBox(o,-33,19,-4.1,4.1,3.6,13.5,"#e6e4de",{top:"#efeeea",r:.3,rt:.3}),q(e,o,31.01,3,3.4,4,.8,R.light),q(e,o,-33.01,3.8,3.8,4.4,.5,R.tail);break}case"tractor":{let c=n;X(e,o,-2.8,-3,2.6,2.6,1.4),X(e,o,-2.8,3,2.6,2.6,1.4),X(e,o,4,-2.3,1.4,1.4,.9),X(e,o,4,2.3,1.4,1.4,.9),e.roundBox(o,-2.5,6.5,-1.3,1.3,1.6,4.6,c,{r:.5,rt:.6}),e.box(o,-4.8,-1,-2.2,2.2,2.4,3.4,"#3a3a3a"),e.box(o,-4.3,-2.8,-.9,.9,3.4,4.6,R.seat),be(e,o,-3.4,0,4,{shirt:"#5c6f86",hat:"#c9b48a"});for(let l of[-1.9,1.9])e.line(o([-4.7,l,3.4]),o([-4.7,l,10]),"#2c2c2c",.35,{bias:4});e.box(o,-5.2,-1.2,-2.1,2.1,9.8,10.1,"#e8e4d8",{bias:6}),e.cyl(o,[3.8,-.6,4.6],[3.8,-.6,8.4],.22,.22,"#2a2a2a",6),q(e,o,6.51,1,3.6,4.1,.5,R.light);break}case"schoolBus":{let c="#f0b21a";for(let l of[13,-10])for(let u of[-3.4,3.4])X(e,o,l,u,1.6,1.6,1);e.roundBox(o,14.5,19,-3.4,3.4,1.6,5.6,c,{r:.9,rt:.9}),e.roundBox(o,-19,14.5,-3.9,3.9,1.6,9.4,c,{top:"#f6f3ea",r:.7,rt:1});for(let l=-17;l<13;l+=3.4)for(let u of[-3.91,3.91])e.face([o([l,u,6.4]),o([l+2.6,u,6.4]),o([l+2.6,u,8.3]),o([l,u,8.3])],R.glass,{bias:.4,shadow:!1,center:o([l+1.3,0,7.7])});e.face([o([14.51,-3.2,6.2]),o([14.51,3.2,6.2]),o([14.51,3.2,8.4]),o([14.51,-3.2,8.4])],R.glass,{bias:.4,shadow:!1,center:o([10,0,7.7])});for(let l of[-3.92,3.92])e.box(o,-19,14.5,l-.02,l+.02,5.6,5.9,"#1e1e1e");q(e,o,19.01,2.8,3.4,4,.8,R.light),q(e,o,-19.01,3.4,3.4,4.4,.5,R.tail);break}case"tender":Fe(e,s,a,{color:n});break;case"fireEngine":vn(e,s,a);break}}var Vn=["#c0392b","#2e6da4","#3d8b5a","#e0a030","#7a4a8c","#e8e6de","#333333","#d46a8a","#4aa0a8"],kn=["#2f3f5a","#3a3a3a","#6b5a44","#2a4a6a","#5a5a5a"];function ln(e){let t=s=>s[Math.floor(e()*s.length)];return{shirt:t(Vn),pants:t(kn),skin:t(["#f0c8a0","#dcb08a","#b88a64","#8a5c3c","#5e3c26"]),hair:t(["#2a1f14","#5a3a22","#8a6a3a","#c8b078","#9a9a9a","#1a1a1a"]),bike:t(["#8a2a2a","#2e5f8a","#222222","#3d7a4a","#d0d0cc","#d07a1c"]),dog:e()<.25?t(["#2a2420","#c89a5a","#e8e4da","#7a5a3a"]):null}}function un(e,t,s,a,n){let r=Q(t,s),o=n*5.5;if(Ae(e,r,{shirt:a.shirt,pants:a.pants,skin:a.skin,boots:"#2a2a2a",hair:a.hair},on(o)),a.dog){let c=r.sub([2.6,1.4,0]),l=n*9;for(let[u,i,g]of[[.7,-.3,0],[.7,.3,Math.PI],[-.7,-.3,Math.PI],[-.7,.3,0]])mn(e,c,u,i,1.15,.6,.55,.11,a.dog,.45*Math.sin(l+g),u>0,a.dog);e.blob(c,[0,0,1.3],1,.4,.38,a.dog,{nu:12,nv:6}),e.cyl(c,[.8,0,1.45],[1.05,0,1.75],.22,.2,a.dog,8,{caps:!1}),e.blob(c,[1.15,0,1.8],.32,.28,.28,a.dog,{nu:10,nv:5}),e.blob(c,[1.45,0,1.72],.2,.15,.13,a.dog,{nu:8,nv:4});for(let u of[-1,1])e.blob(c,[1.05,u*.2,2.02],.08,.06,.14,a.dog,{nu:6,nv:3});e.line(c([-1,0,1.5]),c([-1.4,Math.sin(n*11)*.3,1.95]),a.dog,.12),e.line(r([.6,.8,3.2]),c([1,0,1.7]),"#c0392b",.1)}}function bn(e,t,s,a,n){let r=Q(t,s),o=-n*6;for(let M of[1.8,-1.8]){let I=y=>r([M+Math.cos(y/20*Math.PI*2)*1.15,0,1.15+Math.sin(y/20*Math.PI*2)*1.15]);for(let y=0;y<20;y++)e.line(I(y),I(y+1),"#222",.2)}let c=a.bike??"#8a2a2a";e.line(r([-1.8,0,1.15]),r([0,0,1.2]),c,.22),e.line(r([0,0,1.2]),r([-.5,0,3]),c,.22),e.line(r([-.5,0,3]),r([1.4,0,3]),c,.22),e.line(r([1.4,0,3]),r([1.8,0,1.15]),c,.22),e.line(r([1.4,-.7,3.7]),r([1.4,.7,3.7]),"#222",.18);let l=r.sub([-.55,0,0]),u=M=>[.55+Math.cos(o+M)*.55,0,1.2+Math.sin(o+M)*.55],i=u(0),g=u(Math.PI),w={...an,hipZ:3.25,lean:.55,feet:[[i[0],.3,i[2]],[g[0],-.3,g[2]]],hands:[[1.95,.62,3.75],[1.95,-.62,3.75]]};for(let M of[i,g])e.line(r([0,0,1.2]),l(M),"#333",.12);Ae(e,l,{shirt:a.shirt,pants:a.pants,skin:a.skin,boots:"#2a2a2a",hair:null,hat:"#e8e6de"},w)}var hn={holstein:{body:"#f2f0ea",spot:"#1e1c1a",head:"#f2f0ea",muzzle:"#d9a9a0"},angus:{body:"#1f1d1b",spot:null,head:"#1f1d1b",muzzle:"#3a3330"},hereford:{body:"#8a3f22",spot:null,head:"#f2efe6",muzzle:"#e0b8a8"},bay:{body:"#6b3b1f",spot:null,head:"#6b3b1f",muzzle:"#2a1a12",mane:"#1a1210"},chestnut:{body:"#a0522d",spot:null,head:"#a0522d",muzzle:"#5a2e18",mane:"#7a3a1c"},gray:{body:"#c8c6c0",spot:null,head:"#b8b6b0",muzzle:"#5a5856",mane:"#8a8884"}},fn={holstein:{body:"#ffffff",spot:"#2a2622",head:"#ffffff",muzzle:"#f0a8a0"},angus:{body:"#3a3634",spot:null,head:"#3a3634",muzzle:"#5a4c48"},hereford:{body:"#b5491f",spot:null,head:"#ffffff",muzzle:"#f4b8a8"},bay:{body:"#8a4a1e",spot:null,head:"#8a4a1e",muzzle:"#3a2414",mane:"#2a1a10"},chestnut:{body:"#c8642a",spot:null,head:"#c8642a",muzzle:"#6a3418",mane:"#8a3a14"},gray:{body:"#e2e0da",spot:null,head:"#d4d2cc",muzzle:"#6a6866",mane:"#9a9894"}};function dn(e,t,s,a,n,r,o,c,l,u="#2a221c",i=!0){mn(e,t,s,a,n,r*.52,r*.48,o,c,l,i,u)}function mn(e,t,s,a,n,r,o,c,l,u,i,g){let w=Math.max(0,u)*1.3*(i?-1:1)+(i?0:.18),M=s+Math.sin(u)*r,V=n-Math.cos(u)*r,I=u+w,y=M+Math.sin(I)*o,P=Math.max(.12,V-Math.cos(I)*o);e.cyl(t,[s,a,n],[M,a,V],c*1.15,c*.9,l,8,{caps:!1}),e.blob(t,[M,a,V],c*.95,c*.95,c*.95,l,{nu:8,nv:4}),e.cyl(t,[M,a,V],[y,a,P+.2],c*.85,c*.75,l,8,{caps:!1}),e.cyl(t,[y,a,P+.22],[y,a,P-.1],c*.8,c*.85,g,8)}var pn=(e,t,s,a)=>e.blob(t,[s[0],s[1]*a,s[2]],.13,.06,.13,"#1a1410",{nu:5,nv:3,bias:.3});function he(e,t,s,a={}){let n=Q(t,s),r=(a.bold?fn:hn)[a.coat??"holstein"],o=(a.t??0)+(a.seed??0)*1.7,c=a.pose==="walk",l=o*3.2,u=c?.32:0,i=a.bold?1.3:1,g=r.spot?a.bold?"#ffffff":"#e8e6e0":r.body;for(let[A,O,B]of[[2.1,.75,0],[2.1,-.75,Math.PI],[-2.2,.75,Math.PI],[-2.2,-.75,0]])dn(e,n,A,O,2.6,2.4,.28*i,g,u*Math.sin(l+B),"#2a221c",A>0);let w=A=>Math.abs(Math.sin(A*12.9898+(a.seed??0)*78.233)*43758.5453)%1,M=r.spot?(A,O)=>w(A*7+O*13)<.38?r.spot:null:null;e.blob(n,[0,0,3.4],3.3,1.35,1.2,r.body,{nu:a.bold?10:12,nv:6,paint:M}),e.blob(n,[-.4,0,2.55],1.1,.75,.4,r.spot?"#e9c9c2":r.body,{nu:8,nv:4});let V=c?0:Math.sin(o*1.3)*.25,I=c?0:Math.sin(o*.8)*.35,y=c?[3.55,0,3.95]:[3.75+V,I,1.4],P=n.sub(y,c?0:I*.25,c?.35:1.15+.05*Math.sin(o*7));e.cyl(n,[2.7,0,3.75],[y[0]-.2,y[1],y[2]+.2],.68,.5,r.body,10,{caps:!1}),e.blob(P,[.35,0,0],.85*i,.55*i,.55*i,r.head,{nu:10,nv:5}),e.blob(P,[1.05*i,0,-.15],.4*i,.45*i,.35*i,r.muzzle,{nu:8,nv:4});for(let A of[-.62,.62])e.blob(P,[.05,A*i,.3*i],.2*i,.32*i,.12*i,r.body,{nu:6,nv:3});if(a.bold)for(let A of[-1,1])pn(e,P,[.6,.52*i,.2],A);let N=Math.sin(o*2.1)*.5;e.line(n([-3.2,0,4]),n([-3.5,N,1.6]),g,.18*i),e.blob(n,[-3.5,N,1.5],.15*i,.15*i,.3,"#1e1c1a",{nu:5,nv:3})}function xe(e,t,s,a={}){let n=Q(t,s),r=(a.bold?fn:hn)[a.coat??"bay"],o=(a.t??0)+(a.seed??0)*2.3,c=a.pose==="walk",l=o*3.6,u=c?.36:0,i=a.bold?1.25:1;for(let[y,P,N]of[[2.3,.6,0],[2.3,-.6,Math.PI],[-2.4,.6,Math.PI],[-2.4,-.6,0]])dn(e,n,y,P,3.2,3,.22*i,r.body,u*Math.sin(l+N),"#3a3430",y>0);e.blob(n,[0,0,4.1],3.3,1.15,1.1,r.body,{nu:a.bold?10:12,nv:6});let g=c?0:Math.sin(o*1.1)*.3,w=c?0:Math.sin(o*.7)*.4,M=c?[4.3,0,6.3]:[4.35+g,w,2.1],V=n.sub(M,c?0:w*.2,c?.9:1.25+.05*Math.sin(o*6));e.cyl(n,[2.6,0,4.6],[M[0]-.3,M[1],M[2]+.2],.78,.45,r.body,10,{caps:!1}),e.blob(V,[.55,0,0],1.1*i,.42*i,.45*i,r.head,{nu:10,nv:5}),e.blob(V,[1.45*i,0,-.15],.35*i,.36*i,.32*i,r.muzzle,{nu:8,nv:4});for(let y of[-.22,.22])e.cyl(V,[-.05,y*i,.35*i],[-.15,y*i,.95*i],.12*i,.02,r.body,6);if(a.bold)for(let y of[-1,1])pn(e,V,[.65,.42*i,.15],y);e.line(n([2.8,0,5.4]),V([-.2,0,.5]),r.mane,.4*i);let I=Math.sin(o*1.7)*.4;e.line(n([-3.2,0,4.6]),n([-3.9,I,2.2]),r.mane,.45*i)}var gn="#2a1f14";(function(){let{Scene:e,frame:t,ground:s,proj:a,bearingAngle:n}=Iso3D,r=Models,o=[["N",0],["NE",45],["E",90],["SE",135],["S",180],["SW",225],["W",270],["NW",315]],c=Math.min(2,window.devicePixelRatio||1),l={windFrom:document.getElementById("windFrom"),windMph:document.getElementById("windMph"),tall:document.getElementById("tall"),vsize:document.getElementById("vsize")},u={paused:!1,t:0},i=[];function g(b,m,f,d,p,x=!1){let h=document.createElement("figure"),k=document.createElement("canvas");if(k.width=Math.round(m*c),k.height=Math.round(f*c),k.style.width=m+"px",k.style.height=f+"px",h.appendChild(k),d){let v=document.createElement("figcaption");v.innerHTML=d,h.appendChild(v)}b.appendChild(h);let E={ctx:k.getContext("2d"),w:m,h:f,draw:p,animated:x,dirty:!0};return i.push(E),E}function w(b,m="#2b2f29"){let f=b.ctx;f.setTransform(c,0,0,c,0,0),f.fillStyle=m,f.fillRect(0,0,b.w,b.h)}function M(b,m,f,d=34,p=26,x=10,h="#d9d2c0",k="#6b4b3a"){let E=t(m,f);b.box(E,-d/2,d/2,-p/2,p/2,0,x,h);let v=x+p*.35,T=(H,J,ae)=>E([H,J,ae]),L=E([0,0,x+2]);b.face([T(-d/2-1,-p/2-1,x),T(d/2+1,-p/2-1,x),T(d/2+1,0,v),T(-d/2-1,0,v)],k,{center:L}),b.face([T(-d/2-1,p/2+1,x),T(d/2+1,p/2+1,x),T(d/2+1,0,v),T(-d/2-1,0,v)],k,{center:L}),b.face([T(-d/2,-p/2,x),T(-d/2,p/2,x),T(-d/2,0,v)],h,{center:L}),b.face([T(d/2,-p/2,x),T(d/2,p/2,x),T(d/2,0,v)],h,{center:L})}function V(b,m,f,d,p,x,h="current",k="idle",E=0,v=!1){let T=a(p);b.save(),b.translate(m+T[0]*d,f+T[1]*d),b.scale((v?-1:1)*1.4*d,1.4*d),CrewArt.drawPerson(b,h,x,"rake",k,E,{}),b.restore()}let I=()=>+l.windFrom.value,y=b=>{let m=+l.windMph.value,f=m<7?0:Math.min(15,4+m*.6);return b*f*Math.PI/30},P=()=>+l.tall.value,N=()=>+l.vsize.value,A=document.getElementById("turbineLive");g(A,760,560,"Live: use the wind controls above",(b,m)=>{w(b);let f=b.ctx,d=1,p=330,x=470;s(f,p,x,d,14,"#9fae6a","#97a563");let h=new e;r.turbine(h,[10,-10,0],I(),y(m),P()),M(h,[-60,50,0],.3),r.pickup(h,[40,40,0],n(200)),h.draw(f,p,x,d),V(f,p,x,d,[55,15,0],"holder","current","idle",m),V(f,p,x,d,[60,22,0],"igniter","current","idle",m+1)},!0);let O=document.getElementById("turbineDirs");for(let[b,m]of o)g(O,140,230,`Wind from ${b}`,(f,d)=>{w(f);let p=f.ctx,x=.42*(.4/Math.max(.25,P()))**.6,h=70,k=200;s(p,h,k,x,4,"#9fae6a","#97a563");let E=new e;r.turbine(E,[0,0,0],m,y(d)+m,P()),E.draw(p,h,k,x);let v=Iso3D.bearingVec(m+180),T=a([-v[0]*25,-v[1]*25,0]),L=a([v[0]*25,v[1]*25,0]);p.strokeStyle="#4fa3d9",p.lineWidth=2,p.beginPath(),p.moveTo(h+T[0]*x,k+T[1]*x),p.lineTo(h+L[0]*x,k+L[1]*x),p.stroke();let H=Math.atan2(L[1]-T[1],L[0]-T[0]);p.beginPath(),p.moveTo(h+L[0]*x,k+L[1]*x),p.lineTo(h+L[0]*x-7*Math.cos(H-.45),k+L[1]*x-7*Math.sin(H-.45)),p.lineTo(h+L[0]*x-7*Math.cos(H+.45),k+L[1]*x-7*Math.sin(H+.45)),p.closePath(),p.fillStyle="#4fa3d9",p.fill()},!0);let B=document.getElementById("powerGrid");g(B,600,420,"Lattice transmission towers",b=>{w(b);let m=b.ctx,f=.8,d=300,p=330;s(m,d,p,f,18,"#a8a06a","#9f9762");let x=new e,h=P(),k=n(45),E=[];for(let v=-1;v<=1;v++)E.push(r.latticeTower(x,[v*115-20,-20,0],0,h));r.wires(x,E,10*h),M(x,[40,70,0],.2),x.draw(m,d,p,f)}),g(B,600,420,"Distribution poles along a country road",b=>{w(b);let m=b.ctx,f=1.6,d=300,p=220;s(m,d,p,f,10,"#a8a06a","#9f9762");let x=[[-75,8],[75,8],[75,30],[-75,30]].map(([E,v])=>a([E,v,0]));m.fillStyle="#5b5d60",m.beginPath(),x.forEach((E,v)=>v?m.lineTo(d+E[0]*f,p+E[1]*f):m.moveTo(d+E[0]*f,p+E[1]*f)),m.closePath(),m.fill();let h=new e,k=[];for(let E=-1;E<=1;E++)k.push(r.distPole(h,[E*55,2,0],Math.PI/2,.8,E===0));r.wires(h,k,2.5),r.utv(h,[-20,20,0],0,{crew:!0}),h.draw(m,d,p,f)});let F=[["idle","Waiting"],["walk","Walking"],["light","Lighting"],["swat","Swatting / raking"],["spray","Spraying"]],G={idle:0,walk:13,light:6,swat:0,spray:0},_=document.getElementById("crewTable");_.appendChild(document.createElement("div"));for(let[,b]of F){let m=document.createElement("div");m.className="colhead",m.textContent=b,_.appendChild(m)}function $(b,m,f,d,p,x){let h={igniter:{speed:G[f]},holder:{speed:G[f]}};return g(b,p,x,"",(k,E)=>{w(k,"#a6a36e");let v=k.ctx,T=x-14;v.fillStyle="#958f5b",v.fillRect(0,T,p,x-T),v.strokeStyle="#7d7a46",v.lineWidth=1;let L=E*G[f]*d%24;for(let H=-L;H<p;H+=24)for(let J of[0,9])v.beginPath(),v.moveTo(H+J,T+4),v.lineTo(H+J+2,T-2),v.moveTo(H+J+3,T+4),v.lineTo(H+J+3,T-3),v.stroke();if(f==="spray"||f==="swat"){if(v.save(),v.translate(p*.25+16*d,T),v.scale(d,d),f==="swat")for(let H=0;H<3;H++)CrewArt.flame(v,9+H*2.5,0,1.4,2.8+Math.sin(E*9+H*2));v.restore()}for(let[H,J]of[["holder",p*.25],["igniter",p*.72]])H==="igniter"&&(f==="spray"||f==="swat")||(v.save(),v.translate(J,T),v.scale(d,d),CrewArt.drawPerson(v,m,H,"flapper",f,E+(H==="igniter"?.37:0),h[H]),v.restore());(f==="spray"||f==="swat")&&(v.save(),v.translate(p*.8,T),v.scale(d,d),v.scale(-1,1),CrewArt.drawPerson(v,m,"igniter","rake","idle",E,{}),v.restore())},!0)}for(let b of Object.keys(CrewArt.STYLES)){let m=document.createElement("div");m.className="rowhead",m.innerHTML=CrewArt.STYLES[b].name+(b==="current"?"":'<span class="tag">new</span>'),_.appendChild(m);for(let[f]of F){let d=document.createElement("div");_.appendChild(d),$(d,b,f,4,190,150)}}{let b=document.createElement("div");b.className="rowhead",b.innerHTML="At game size<small>left to right: Current, Field, Bold, walking</small>",_.appendChild(b);let m=document.createElement("div");m.style.gridColumn="span 5",_.appendChild(m);let f=document.createElement("div");f.className="grid",m.appendChild(f);for(let d of[1,.5])g(f,330,90,d===1?"Zoomed in (default)":"Zoomed out",(p,x)=>{w(p,"#a6a36e");let h=p.ctx;Object.keys(CrewArt.STYLES).forEach((k,E)=>{for(let[v,T]of[["holder",0],["igniter",26]])h.save(),h.translate(30+E*100+T*d,70),h.scale(1.4*d*1.5,1.4*d*1.5),CrewArt.drawPerson(h,k,v,"rake","walk",x+T*.02,{}),h.restore()})},!0)}let Y=document.getElementById("toolGrid");for(let b of["rake","flapper","broom"])g(Y,170,130,b==="rake"?"Rake":b==="flapper"?"Flapper":"Broom",(m,f)=>{w(m,"#a6a36e");let d=m.ctx;d.fillStyle="#958f5b",d.fillRect(0,116,170,14),d.save(),d.translate(50,116),d.scale(4,4),CrewArt.drawPerson(d,"field","holder",b,"swat",f,{}),d.restore()},!0);let U=b=>b[Math.floor(Math.random()*b.length)],C={},W=new Map,D=()=>{C.utv=U(se.utv),C.atv=U(se.atv),C.pickup=U(se.pickup),W.clear(),i.forEach(b=>b.dirty=!0)};D(),document.getElementById("reroll").addEventListener("click",D);let K=b=>(W.has(b)||W.set(b,U(rn)),W.get(b)),j=document.getElementById("vehicleScene");g(j,760,440,"The crew vehicles at a refill point (colours change each burn)",(b,m)=>{w(b);let f=b.ctx,d=2,p=380,x=250;s(f,p,x,d,6,"#9fae6a","#97a563");let h=new ne,k=N(),E=(v,T)=>[v/k,T/k,0];Me(h,E(24,14),n(250),{crew:!0,color:C.utv}),Me(h,E(-20,-18),n(80),{crew:!1,color:C.utv}),Oe(h,E(-26,30),n(160),{crew:!0,color:C.atv}),_e(h,E(34,-28),n(330),{color:C.pickup}),h.draw(f,p,x,d*k),V(f,p,x,d,[2,42,0],"holder","current","idle",m),V(f,p,x,d,[12,38,0],"igniter","current","idle",m+.6,!0)});let Z=document.getElementById("vehicleDirs"),z=[["UTV (50 gal skid unit), two riders under the roof",(b,m)=>Me(b,[0,0,0],m,{crew:!0,color:C.utv}),2.4],["ATV (25 gal sprayer)",(b,m)=>Oe(b,[0,0,0],m,{crew:!0,color:C.atv}),3],["Pickup with a 250 gal skid unit",(b,m)=>_e(b,[0,0,0],m,{crew:!0,color:C.pickup}),1.7]];for(let[b,m,f]of z){let d=document.createElement("h3");d.textContent=b,Z.appendChild(d);let p=document.createElement("div");p.className="grid",Z.appendChild(p);for(let[x,h]of o)g(p,140,110,`heading ${x}`,k=>{w(k);let E=k.ctx,v=70,T=66;s(E,v,T,f,2,"#9fae6a","#97a563");let L=new ne;m(L,n(h)),L.draw(E,v,T,f*N()/1.6)})}let ee=document.getElementById("trafficGrid"),ye=[["sedan","Sedan"],["hatchback","Hatchback"],["suv","SUV"],["pickup","Pickup"],["minivan","Minivan"],["boxTruck","Box truck"],["schoolBus","School bus"],["tractor","Farm tractor"],["semi","Semi"]],ie=document.createElement("div");ie.className="grid",ee.appendChild(ie);let le=(b,m,f,d,p)=>{let x=[[-p,-9],[p,-9],[p,9],[-p,9]].map(([h,k])=>a([h,k,0]));b.fillStyle="#56585b",b.beginPath(),x.forEach((h,k)=>k?b.lineTo(m+h[0]*d,f+h[1]*d):b.moveTo(m+h[0]*d,f+h[1]*d)),b.closePath(),b.fill()};for(let[b,m]of ye){let f=b==="semi"||b==="schoolBus";g(ie,f?290:190,150,m,d=>{w(d);let p=d.ctx,x=f?1.5:2.2,h=f?145:95,k=80;s(p,h,k,x,f?5:2,"#9fae6a","#97a563"),le(p,h,k,x,f?37:15);let E=b==="tractor"?"#3e7a2e":K(b),v=new ne;cn(v,b,[0,0,0],0,E),v.draw(p,h,k,x*1.25)})}let ue=document.createElement("h3");ue.textContent="In town: walkers and cyclists (animated)",ee.appendChild(ue);let ve=document.createElement("div");ve.className="grid",ee.appendChild(ve);let Ve=11,wn=()=>(Ve=Ve*1664525+1013904223>>>0,Ve/4294967296),fe=Array.from({length:4},()=>ln(wn));fe[1].dog="#c89a5a";for(let b=0;b<4;b++)g(ve,150,150,b<2?fe[b].dog?"Walking the dog":"Out for a walk":"Cyclist",(m,f)=>{w(m);let d=m.ctx,p=5,x=75,h=110;s(d,x,h,p,1,"#9fae6a","#97a563");let k=new ne,E=b%2?n(300):n(120);b<2?un(k,[0,0,0],E,fe[b],f):bn(k,[0,0,0],E,fe[b],f),k.draw(d,x,h,p)},!0);let We=document.createElement("h3");We.textContent="Kept for later: the water tender with its drop tank",ee.appendChild(We);let ke=document.createElement("div");ke.className="grid",ee.appendChild(ke),g(ke,420,260,"Water tender (~1,500 gal) and drop tank",b=>{w(b);let m=b.ctx,f=1.6,d=230,p=140;s(m,d,p,f,4,"#9fae6a","#97a563");let x=new ne;Fe(x,[0,0,0],n(60),{dropTank:!0}),x.draw(m,d,p,f)});let Ne=document.getElementById("animalGrid"),He={outline:gn,outlineWidth:.5};for(let b of[!1,!0])g(Ne,560,400,`Cows behind a wire fence: ${b?"<b>bold</b>":"plain"}`,(m,f)=>{w(m);let d=m.ctx,p=1.7,x=290,h=190,k=N();s(d,x,h,p,6,"#8fa35e","#879b58");let E=new e,v=(J,ae)=>[J/k,ae/k,0];r.fence(E,[-40,-38],[40,-38]),r.fence(E,[-40,-38],[-40,40]),E.draw(d,x,h,p);let T=new ne;he(T,v(-14,-12),.4,{coat:"holstein",t:f,seed:1,bold:b}),he(T,v(4,-20),2.3,{coat:"holstein",t:f,seed:2,bold:b}),he(T,v(-22,12),-.9,{coat:"hereford",t:f,seed:3,bold:b});let L=f*.06%2,H=L<1?L:2-L;he(T,v(-28+H*56,-28),L<1?0:Math.PI,{coat:"angus",t:f,seed:4,pose:"walk",bold:b}),T.draw(d,x,h,p*k,b?He:{}),V(d,x,h,p,[22,24,0],"holder",b?"bold":"current","idle",f)},!0);for(let b of[!1,!0])g(Ne,560,400,`Horses in a board-fenced pasture: ${b?"<b>bold</b>":"plain"}`,(m,f)=>{w(m);let d=m.ctx,p=1.7,x=280,h=190,k=N();s(d,x,h,p,6,"#8fa35e","#879b58");let E=new e,v=(J,ae)=>[J/k,ae/k,0];r.fence(E,[-40,-38],[40,-38],{every:8,board:!0}),r.fence(E,[-40,-38],[-40,40],{every:8,board:!0}),E.draw(d,x,h,p);let T=new ne;xe(T,v(-8,-6),.6,{coat:"bay",t:f,seed:1,bold:b}),xe(T,v(14,14),2.6,{coat:"chestnut",t:f,seed:2,bold:b});let L=f*.05%2,H=L<1?L:2-L;xe(T,v(-26,-24+H*50),L<1?Math.PI/2:-Math.PI/2,{coat:"gray",t:f,seed:3,pose:"walk",bold:b}),T.draw(d,x,h,p*k,b?He:{})},!0);let Ee=document.getElementById("suburbGrid");g(Ee,560,380,"Gas station on a corner",b=>{w(b);let m=b.ctx,f=1.25,d=280,p=190;s(m,d,p,f,10,"#9fae6a","#97a563");let x=new e;r.gasStation(x,[0,0,0],Math.PI/2),r.pickup(x,[2,0,0],Math.PI),x.draw(m,d,p,f)}),g(Ee,560,380,"Strip of shops",b=>{w(b);let m=b.ctx,f=1.1,d=280,p=200;s(m,d,p,f,11,"#9fae6a","#97a563");let x=new e;r.stripMall(x,[0,0,0],Math.PI/2),x.draw(m,d,p,f)}),g(Ee,1140,600,"Idea: a unit (the green block) with roads on all four sides, houses along them, and a gas station on one corner",b=>{w(b);let m=b.ctx,f=.42,d=570,p=290,x=(L,H)=>{m.fillStyle=H,m.beginPath(),L.forEach((J,ae)=>{let de=a(J);ae?m.lineTo(d+de[0]*f,p+de[1]*f):m.moveTo(d+de[0]*f,p+de[1]*f)}),m.closePath(),m.fill()},h=210,k=120,E=26;x([[-h-k,-h-k,0],[h+k,-h-k,0],[h+k,h+k,0],[-h-k,h+k,0]],"#a9b479");for(let L of[-1,1])x([[-h-k,L*h-E/2,0],[h+k,L*h-E/2,0],[h+k,L*h+E/2,0],[-h-k,L*h+E/2,0]],"#5b5d60"),x([[L*h-E/2,-h-k,0],[L*h+E/2,-h-k,0],[L*h+E/2,h+k,0],[L*h-E/2,h+k,0]],"#5b5d60");x([[-h+25,-h+25,0],[h-25,-h+25,0],[h-25,h-25,0],[-h+25,h-25,0]],"#8f9a52");let v=new e,T=L=>{for(let H=-h+50;H<=h-50;H+=64)L(H)};T(L=>{M(v,[L,-h-50,0],0),M(v,[-h-50,L,0],Math.PI/2),M(v,[L,h+50,0],Math.PI)}),T(L=>{L<0&&M(v,[h+50,L,0],-Math.PI/2)}),r.gasStation(v,[h+68,h-20,0],-Math.PI/2),v.draw(m,d,p,f,{shadowAlpha:.22})});let De=()=>{let b=I(),m=["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];document.getElementById("windFromOut").textContent=m[Math.round(b/22.5)%16],document.getElementById("windMphOut").textContent=l.windMph.value+" mph",document.getElementById("tallOut").textContent=(+l.tall.value).toFixed(2)+"\xD7",document.getElementById("vsizeOut").textContent=(+l.vsize.value).toFixed(1)+"\xD7",i.forEach(f=>f.dirty=!0)};for(let b of Object.values(l))b.addEventListener("input",De);De(),document.getElementById("pause").addEventListener("click",b=>{u.paused=!u.paused,b.target.textContent=u.paused?"Play":"Pause"});let je=performance.now();function Ge(b){let m=Math.min(.1,(b-je)/1e3);je=b,u.paused||(u.t+=m);for(let f of i){if(!f.dirty&&!(f.animated&&!u.paused))continue;let d=f.ctx.canvas.getBoundingClientRect();!f.dirty&&(d.bottom<0||d.top>innerHeight)||(f.draw(f,u.t),f.dirty=!1)}requestAnimationFrame(Ge)}window.__review={views:i,state:u,step:b=>{u.t+=b;for(let m of i)m.draw(m,u.t)}},requestAnimationFrame(Ge)})();})();
+</script>
+</body>
+</html>
